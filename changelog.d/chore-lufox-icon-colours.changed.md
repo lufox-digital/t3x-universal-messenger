@@ -1,1 +1,1 @@
-- The backend icons use the Lufox blue `#2563EB` instead of the Netresearch teal `#2F99A4`, and the accent variable they read is `--lx-icon-accent` instead of `--nr-icon-accent`. The extension icon is a blue Lufox tile.
+- The backend icons use the Lufox blue `#2563EB` instead of the Netresearch teal `#2F99A4`. `Module.svg` and `tx_universalmessenger_domain_model_newsletterchannel.svg` read the accent colour from `--lx-icon-accent` instead of `--nr-icon-accent`; the other icons have fixed blue fills.
