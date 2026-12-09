@@ -12,6 +12,34 @@ Releases before the switch keep their original format below.
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-09
+
+### Changed
+
+- `ext_emconf.php` names Lufox Digital GmbH as the author company and `rico.sonntag@lufox.de` as the author e-mail; the author entry in `composer.json` names the same e-mail and the homepage `https://www.lufox.de/`. TER shows the new company from this release on.
+
+- References to reusable workflows, container images, Renovate presets and the GitHub API name the renamed organisation `lufox-digital`.
+
+- The backend icons use the Lufox blue `#2563EB` instead of the Netresearch teal `#2F99A4`. `Module.svg` and `tx_universalmessenger_domain_model_newsletterchannel.svg` read the accent colour from `--lx-icon-accent` instead of `--nr-icon-accent`; the other icons have fixed blue fills.
+
+- The backend module shows the line "Provided by Lufox Digital GmbH" at the end of its main view instead of the Netresearch logo, as the Lufox branding rule for backend modules asks.
+
+- The copyright, `@author` and `@see` lines in the file headers of tests and test fixtures name Lufox Digital GmbH and `lufox.de`.
+
+- `Build/Scripts/verify-harness.sh` is re-synced with `verify-harness.sh` from agent-harness-skill v1.11.2. The CaptainHook check reads `composer.json` as JSON and counts a permitted `captainhook/hook-installer` unless `composer.lock` or the installed-package list lacks it, the platform comes from the origin remote's host when neither `PLATFORM` nor a CI variable (`GITHUB_ACTIONS`, `GITLAB_CI`) names it, and the shipped-checkpoint check finds the runner in GitLab `include: local` files and `.gitea/workflows` but not in comments.
+
+- `Build/Scripts/verify-harness.sh` is re-synced with the agent-harness skill's current `verify-harness.sh`. Level 3 now also reports a missing `.harness/checkpoints.yml` (a warning, or a failure when a CI job runs `run-shipped-checkpoints`) and counts an enabled `captainhook/hook-installer` plugin as git-hook auto-setup.
+
+### Removed
+
+- The `CLAUDE.md` files (symlinks to `AGENTS.md`) are no longer in the repository or the release archive. `AGENTS.md` is the only agent instruction file.
+
+### Fixed
+
+- The backend module icon is registered as a sprite icon. Views that render it with the default markup, such as the About module, drew the envelope black, so it vanished on the dark scheme; it now follows the backend colour scheme everywhere.
+
+- The inline-CSS middleware keeps the HTML5 DOCTYPE of markup without an `<html>` element, such as the newsletter preview, also when comments precede the DOCTYPE. With libxml2 2.15 the DOCTYPE was replaced by an HTML 4.0 Transitional one.
+
 # 3.1.0
 
 ## BREAKING
