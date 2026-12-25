@@ -16,7 +16,8 @@ GitHub Actions CI for the extension. Every workflow here is a **thin caller** of
 | File | Purpose |
 |------|---------|
 | `ci.yml` | Test matrix (PHP 8.2–8.6 × TYPO3 ^14.3, functional on SQLite, codecov upload) — **intentional drift**, per-extension |
-| `checks.yml` | Security/quality jobs (CodeQL, betterleaks, zizmor, fuzz, license, scorecard, dependency-review, pr-quality) + `All security checks` gate — byte-identical across t3x repos, drift-enforced |
+| `checks.yml` | Security/quality jobs (CodeQL, betterleaks, zizmor, php-checks, scorecard, dependency-review) + `All security checks` gate — byte-identical across t3x repos, drift-enforced |
+| `pr-quality.yml` | PR size check and auto-approval |
 | `harness-verify.yml` | Agent-harness consistency check via `Build/Scripts/verify-harness.sh` |
 | `check-template-drift.yml` | Fails when shared template files drift from `lufox-digital/.github` |
 | `auto-merge-deps.yml` | Auto-merge for dependency PRs |
@@ -26,7 +27,7 @@ GitHub Actions CI for the extension. Every workflow here is a **thin caller** of
 
 <!-- AGENTS-GENERATED:START golden-samples -->
 ## Workflow files
-- 9 workflows, all `uses:`-callers — no locally implemented job steps except the `gate` and `supersede` jobs in `checks.yml` (`supersede` cancels the Checks runs of earlier head commits of a pull request and is intentionally not in `gate.needs`)
+- 11 workflows, `uses:`-callers except `sync-ter-metadata.yml` (manual, with its own steps) — no other locally implemented job steps except the `gate` and `supersede` jobs in `checks.yml` (`supersede` cancels the Checks runs of earlier head commits of a pull request and is intentionally not in `gate.needs`)
 - The extension-specific part is exactly `ci.yml`'s `with:` block; everything else should match the org template (`check-template-drift.yml` enforces this)
 <!-- AGENTS-GENERATED:END setup -->
 
