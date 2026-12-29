@@ -85,7 +85,7 @@ class NewsletterChannel extends AbstractEntity
      *
      * @return NewsletterChannel
      */
-    public function setCrdate(?DateTime $crdate): NewsletterChannel
+    public function setCrdate(?DateTime $crdate): self
     {
         $this->crdate = $crdate;
 
@@ -105,7 +105,7 @@ class NewsletterChannel extends AbstractEntity
      *
      * @return NewsletterChannel
      */
-    public function setTstamp(?DateTime $tstamp): NewsletterChannel
+    public function setTstamp(?DateTime $tstamp): self
     {
         $this->tstamp = $tstamp;
 
@@ -125,7 +125,7 @@ class NewsletterChannel extends AbstractEntity
      *
      * @return NewsletterChannel
      */
-    public function setChannelId(string $channelId): NewsletterChannel
+    public function setChannelId(string $channelId): self
     {
         $this->channelId = $channelId;
 
@@ -145,7 +145,7 @@ class NewsletterChannel extends AbstractEntity
      *
      * @return NewsletterChannel
      */
-    public function setTitle(string $title): NewsletterChannel
+    public function setTitle(string $title): self
     {
         $this->title = $title;
 
@@ -165,7 +165,7 @@ class NewsletterChannel extends AbstractEntity
      *
      * @return NewsletterChannel
      */
-    public function setDescription(string $description): NewsletterChannel
+    public function setDescription(string $description): self
     {
         $this->description = $description;
 
@@ -185,7 +185,7 @@ class NewsletterChannel extends AbstractEntity
      *
      * @return NewsletterChannel
      */
-    public function setSender(string $sender): NewsletterChannel
+    public function setSender(string $sender): self
     {
         $this->sender = $sender;
 
@@ -205,7 +205,7 @@ class NewsletterChannel extends AbstractEntity
      *
      * @return NewsletterChannel
      */
-    public function setReplyTo(string $replyTo): NewsletterChannel
+    public function setReplyTo(string $replyTo): self
     {
         $this->replyTo = $replyTo;
 
@@ -225,7 +225,7 @@ class NewsletterChannel extends AbstractEntity
      *
      * @return NewsletterChannel
      */
-    public function setSkipUsedId(bool $skipUsedId): NewsletterChannel
+    public function setSkipUsedId(bool $skipUsedId): self
     {
         $this->skipUsedId = $skipUsedId;
 
@@ -245,7 +245,7 @@ class NewsletterChannel extends AbstractEntity
      *
      * @return NewsletterChannel
      */
-    public function setEmbedImages(string $embedImages): NewsletterChannel
+    public function setEmbedImages(string $embedImages): self
     {
         $this->embedImages = $embedImages;
 
