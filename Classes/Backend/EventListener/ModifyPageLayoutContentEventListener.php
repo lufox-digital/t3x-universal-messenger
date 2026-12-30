@@ -17,7 +17,6 @@ namespace Netresearch\UniversalMessenger\Backend\EventListener;
 use Netresearch\UniversalMessenger\Configuration;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Controller\Event\ModifyPageLayoutContentEvent;
-use TYPO3\CMS\Backend\Module\ModuleData;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
@@ -98,15 +97,16 @@ final readonly class ModifyPageLayoutContentEventListener
             return;
         }
 
-        /** @var ModuleData|null $moduleData */
-        $moduleData = $event->getRequest()->getAttribute('moduleData');
+        // $event->getPageContext() exists since TYPO3 14.3.12 only, the request
+        // attribute in every 14.3 release.
+        $pageContext = $event->getRequest()->getAttribute('pageContext');
 
         $uri = (string) $this->uriBuilder
             ->buildUriFromRoute(
                 'netresearch_universal_messenger',
                 [
                     'id'       => $pageId,
-                    'language' => $moduleData?->get('language') ?? 0,
+                    'language' => $pageContext?->getPrimaryLanguageId() ?? 0,
                 ],
             );
 
