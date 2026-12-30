@@ -79,7 +79,7 @@ class ColumnViewHelper extends AbstractHtmlViewHelper
         $view        = $this->getTemplateObject();
         $class       = ['columns', 'small-12'];
         $number      = is_int($numberArgument) ? $numberArgument : 1;
-        $totalNumber = is_int($totalNumberArgument) ? $totalNumberArgument : 1;
+        $totalNumber = is_int($totalNumberArgument) ? max(1, $totalNumberArgument) : 1;
 
         if (is_string($classArgument)) {
             $class = explode(' ', trim($classArgument));
