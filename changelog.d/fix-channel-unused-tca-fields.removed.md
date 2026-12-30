@@ -1,0 +1,1 @@
+- The unused fields `starttime` and `endtime` of the newsletter channel. No form showed them and nothing read them. The database compare offers to drop the two columns of the table `tx_universalmessenger_domain_model_newsletterchannel`.
