@@ -96,6 +96,18 @@ Expert
 
     The suffix that marks a Universal Messenger channel as a LIVE channel.
 
+..  confval:: newsletter.previewLifetime
+
+    :type: int
+    :Default: 3600
+    :Path: Expert > Preview link lifetime
+
+    How long the link to a newsletter preview works, in seconds. The shortest
+    time is 60 seconds. The module builds a new link each time you open a
+    newsletter page, and a dispatch builds its own. Universal Messenger gets
+    the finished content and never the link, so this time does not limit a
+    planned dispatch.
+
 ..  _configuration-extension-configuration-test-live-channels:
 
 Test and live channels

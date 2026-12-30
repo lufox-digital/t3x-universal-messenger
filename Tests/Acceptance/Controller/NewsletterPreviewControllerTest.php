@@ -149,4 +149,16 @@ final class NewsletterPreviewControllerTest extends TestCase
         self::assertSame(403, $response->getStatusCode());
         self::assertSame('', (string) $response->getBody());
     }
+
+    /** The expired token of a page tells nothing on a request routed to another page. */
+    #[Test]
+    public function refusesAnExpiredTokenOnAnotherPageWithAnEmptyResponse(): void
+    {
+        $subject = TestableNewsletterPreviewController::createReady(self::createStub(NewsletterRenderService::class), 11);
+
+        $response = $subject->previewAction(10, TestableNewsletterPreviewController::expiredTokenFor(10));
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('', (string) $response->getBody());
+    }
 }

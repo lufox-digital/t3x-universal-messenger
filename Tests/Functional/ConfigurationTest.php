@@ -106,6 +106,35 @@ final class ConfigurationTest extends FunctionalTestCase
     }
 
     /**
+     * @return array<string, array{int|string|null, int}>
+     */
+    public static function previewLifetimes(): array
+    {
+        return [
+            'not set'                     => [null, 3600],
+            'empty'                       => ['', 3600],
+            'no number'                   => ['one hour', 3600],
+            'as the module stores it'     => ['600', 600],
+            'as settings.php may hold it' => [600, 600],
+            'too short for a dispatch'    => [0, 60],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('previewLifetimes')]
+    public function returnsTheLifetimeOfAPreviewLink(int|string|null $setting, int $expected): void
+    {
+        if ($setting !== null) {
+            /** @var array{EXTENSIONS: array{universal_messenger: array{newsletter: array<string, mixed>, ...}, ...}, ...} $typo3ConfVars */
+            $typo3ConfVars = &$GLOBALS['TYPO3_CONF_VARS'];
+
+            $typo3ConfVars['EXTENSIONS']['universal_messenger']['newsletter']['previewLifetime'] = $setting;
+        }
+
+        self::assertSame($expected, (new Configuration())->getNewsletterPreviewLifetime());
+    }
+
+    /**
      * An unset, empty or zero setting falls back to the extension's own
      * newsletter page type 20; any other value is used as configured.
      *

@@ -29,6 +29,9 @@
             <trans-unit id="config.expert.liveChannelSuffix">
                 <source>Live newsletter channel suffix: Enter the suffix for the LIVE newsletter channels here.</source>
             </trans-unit>
+            <trans-unit id="config.expert.previewLifetime">
+                <source>Preview link lifetime: How long a newsletter preview link works, in seconds. The shortest time is 60 seconds.</source>
+            </trans-unit>
             <!-- common -->
             <trans-unit id="common.universalMessenger">
                 <source>Universal Messenger</source>
@@ -87,6 +90,9 @@
             </trans-unit>
             <trans-unit id="error.missingNewsletterTemplateConfiguration">
                 <source>Newsletter template is not configured for this site. Please assign the "Universal Messenger" site set to this site (or include the "Example Newsletter Template" static TypoScript template).</source>
+            </trans-unit>
+            <trans-unit id="error.previewExpired">
+                <source>This preview has expired. Open the page again in the Universal Messenger module to get a new preview.</source>
             </trans-unit>
             <trans-unit id="error.pageHidden">
                 <source>Please select a non disabled page.</source>

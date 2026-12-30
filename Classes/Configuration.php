@@ -38,6 +38,21 @@ class Configuration
     private const PAGE_TYPE_NEWSLETTER = 20;
 
     /**
+     * The default lifetime of a newsletter preview link in seconds.
+     *
+     * @var int
+     */
+    private const NEWSLETTER_PREVIEW_LIFETIME = 3600;
+
+    /**
+     * The shortest lifetime of a newsletter preview link in seconds. A dispatch requests
+     * such a link too, so it must not end before the page is rendered.
+     *
+     * @var int
+     */
+    private const NEWSLETTER_PREVIEW_LIFETIME_MIN = 60;
+
+    /**
      * @var ConfigurationManagerInterface|null
      */
     private ?ConfigurationManagerInterface $configurationManager = null;
@@ -153,5 +168,22 @@ class Configuration
         }
 
         return ($pageType === 0) ? self::PAGE_TYPE_NEWSLETTER : $pageType;
+    }
+
+    /**
+     * Returns the time in seconds that a newsletter preview link works.
+     *
+     * @return int
+     */
+    public function getNewsletterPreviewLifetime(): int
+    {
+        $lifetime = filter_var(
+            $this->getExtensionSetting('newsletter/previewLifetime'),
+            FILTER_VALIDATE_INT,
+        );
+
+        return is_int($lifetime)
+            ? max(self::NEWSLETTER_PREVIEW_LIFETIME_MIN, $lifetime)
+            : self::NEWSLETTER_PREVIEW_LIFETIME;
     }
 }

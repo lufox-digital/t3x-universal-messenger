@@ -14,9 +14,13 @@ declare(strict_types=1);
 
 namespace Netresearch\UniversalMessenger\Tests\Acceptance\Controller;
 
+use DateTimeImmutable;
+use Netresearch\UniversalMessenger\Configuration;
 use Netresearch\UniversalMessenger\Controller\NewsletterPreviewController;
 use Netresearch\UniversalMessenger\Service\NewsletterPreviewToken;
 use Netresearch\UniversalMessenger\Service\NewsletterRenderService;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\DateTimeAspect;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Http\ResponseFactory;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -38,6 +42,13 @@ use TYPO3\CMS\Extbase\Mvc\RequestInterface;
  */
 final class TestableNewsletterPreviewController extends NewsletterPreviewController
 {
+    /**
+     * The time at which the instances check a token.
+     *
+     * @var int
+     */
+    private const NOW = 1800000000;
+
     /**
      * Injects a real Extbase request, bypassing processRequest().
      *
@@ -65,7 +76,7 @@ final class TestableNewsletterPreviewController extends NewsletterPreviewControl
      */
     public static function createReady(NewsletterRenderService $newsletterRenderService, int $routedPageId = 10): self
     {
-        $subject = new self($newsletterRenderService, new NewsletterPreviewToken(new HashService()));
+        $subject = new self($newsletterRenderService, self::token(self::NOW));
         $subject->injectResponseFactory(new ResponseFactory());
         $subject->injectStreamFactory(new StreamFactory());
 
@@ -87,6 +98,41 @@ final class TestableNewsletterPreviewController extends NewsletterPreviewControl
      */
     public static function tokenFor(int $pageId): string
     {
-        return (new NewsletterPreviewToken(new HashService()))->create($pageId);
+        return self::token(self::NOW)->create($pageId);
+    }
+
+    /**
+     * A token of the page whose lifetime has ended when createReady()'s instance checks it.
+     *
+     * @param int $pageId
+     *
+     * @return string
+     */
+    public static function expiredTokenFor(int $pageId): string
+    {
+        return self::token(self::NOW - 86400)->create($pageId);
+    }
+
+    /**
+     * The token service at the given time.
+     *
+     * @param int $now
+     *
+     * @return NewsletterPreviewToken
+     */
+    private static function token(int $now): NewsletterPreviewToken
+    {
+        // The real class asks TYPO3's container for the setting, which this tier has not.
+        $configuration = new class extends Configuration {
+            public function getNewsletterPreviewLifetime(): int
+            {
+                return 3600;
+            }
+        };
+
+        $context = new Context();
+        $context->setAspect('date', new DateTimeAspect(new DateTimeImmutable('@' . $now)));
+
+        return new NewsletterPreviewToken(new HashService(), $configuration, $context);
     }
 }

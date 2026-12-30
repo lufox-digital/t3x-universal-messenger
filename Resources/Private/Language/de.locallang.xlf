@@ -29,6 +29,9 @@
             <trans-unit id="config.expert.liveChannelSuffix">
                 <target>Live-Newsletter-Kanal Suffix: Tragen Sie hier den Suffix für die LIVE-Newsletter-Kanäle ein.</target>
             </trans-unit>
+            <trans-unit id="config.expert.previewLifetime">
+                <target>Gültigkeit der Vorschau-Links: So lange funktioniert der Link zu einer Newsletter-Vorschau, in Sekunden. Der kleinste Wert ist 60 Sekunden.</target>
+            </trans-unit>
             <!-- common -->
             <trans-unit id="common.universalMessenger">
                 <target>Universal Messenger</target>
@@ -87,6 +90,9 @@
             </trans-unit>
             <trans-unit id="error.missingNewsletterTemplateConfiguration">
                 <target>Für diese Site ist keine Newsletter-Vorlage konfiguriert. Bitte weisen Sie der Site das Site-Set „Universal Messenger“ zu (oder binden Sie die statische TypoScript-Vorlage „Example Newsletter Template“ ein).</target>
+            </trans-unit>
+            <trans-unit id="error.previewExpired">
+                <target>Diese Vorschau ist abgelaufen. Öffnen Sie die Seite im Modul „Universal Messenger“ erneut, um eine neue Vorschau zu erhalten.</target>
             </trans-unit>
             <trans-unit id="error.pageHidden">
                 <target>Bitte wählen Sie eine nicht deaktivierte Seite aus.</target>
