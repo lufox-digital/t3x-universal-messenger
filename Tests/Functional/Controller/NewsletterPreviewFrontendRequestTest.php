@@ -19,6 +19,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Configuration\SiteWriter;
+use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -131,5 +132,24 @@ final class NewsletterPreviewFrontendRequestTest extends FunctionalTestCase
 
         self::assertSame(403, $response->getStatusCode());
         self::assertSame('', (string) $response->getBody());
+    }
+
+    /**
+     * Extbase renders an action of this list uncached, so the page cache never
+     * answers with a preview whose link has expired.
+     */
+    #[Test]
+    public function rendersThePreviewWithoutThePageCache(): void
+    {
+        $typo3ConfVars = $GLOBALS['TYPO3_CONF_VARS'];
+        self::assertIsArray($typo3ConfVars);
+
+        self::assertSame(
+            ['preview'],
+            ArrayUtility::getValueByPath($typo3ConfVars, [
+                'EXTCONF', 'extbase', 'extensions', 'UniversalMessenger', 'plugins', 'NewsletterPreview',
+                'controllers', NewsletterPreviewController::class, 'nonCacheableActions',
+            ]),
+        );
     }
 }

@@ -123,6 +123,28 @@ final class NewsletterPreviewControllerTest extends FunctionalTestCase
     }
 
     /**
+     * An editor whose module stayed open longer than the preview link works reads what to
+     * do. The status stays 403, so createAction() never sends this text as a newsletter.
+     */
+    #[Test]
+    public function tellsHowToRenewAnExpiredPreview(): void
+    {
+        $renderServiceMock = $this->createMock(NewsletterRenderService::class);
+        $renderServiceMock
+            ->expects(self::never())
+            ->method('renderNewsletterPreviewPage');
+
+        $response = TestableNewsletterPreviewController::createReady($renderServiceMock)
+            ->previewAction(10, TestableNewsletterPreviewController::expiredTokenFor(10));
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame(
+            'This preview has expired. Open the page again in the Universal Messenger module to get a new preview.',
+            (string) $response->getBody(),
+        );
+    }
+
+    /**
      * Asserts the 503 response body is exactly the translated
      * error.missingNewsletterTemplateConfiguration XLF source. An exact match, rather than a
      * substring, rules out three distinct regressions at once: the sibling

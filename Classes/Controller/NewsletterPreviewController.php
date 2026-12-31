@@ -66,7 +66,8 @@ class NewsletterPreviewController extends ActionController implements LoggerAwar
      * Rendering the preview makes the server fetch the page (NewsletterRenderService), so
      * the action renders only the page the request is routed to, and only with the token
      * the backend module issued for that page (NewsletterPreviewToken). Any other request
-     * gets an empty 403 response before anything is fetched.
+     * gets a 403 response before anything is fetched. It is empty, except for a token of
+     * this page whose lifetime has ended: that one says how to get a new preview.
      *
      * @param int    $pageId
      * @param string $token
@@ -75,7 +76,15 @@ class NewsletterPreviewController extends ActionController implements LoggerAwar
      */
     public function previewAction(int $pageId = 0, string $token = ''): ResponseInterface
     {
-        if (!$this->isPreviewAllowed($pageId, $token)) {
+        if (!$this->isRoutedTo($pageId) || !$this->newsletterPreviewToken->isValid($pageId, $token)) {
+            if ($this->isRoutedTo($pageId) && $this->newsletterPreviewToken->isExpired($pageId, $token)) {
+                return $this->htmlResponse(
+                    LocalizationUtility::translate(
+                        'LLL:EXT:universal_messenger/Resources/Private/Language/locallang.xlf:error.previewExpired',
+                    ) ?? '',
+                )->withStatus(403, 'Preview expired');
+            }
+
             return $this->htmlResponse('')->withStatus(403, 'Preview not allowed');
         }
 
@@ -119,19 +128,17 @@ class NewsletterPreviewController extends ActionController implements LoggerAwar
     }
 
     /**
-     * Whether the request is routed to the page it asks to preview and carries that page's token.
+     * Whether the request is routed to the page it asks to preview.
      *
-     * @param int    $pageId
-     * @param string $token
+     * @param int $pageId
      *
      * @return bool
      */
-    private function isPreviewAllowed(int $pageId, string $token): bool
+    private function isRoutedTo(int $pageId): bool
     {
         $routing = $this->request->getAttribute('routing');
 
         return ($routing instanceof PageArguments)
-            && ($routing->getPageId() === $pageId)
-            && $this->newsletterPreviewToken->isValid($pageId, $token);
+            && ($routing->getPageId() === $pageId);
     }
 }

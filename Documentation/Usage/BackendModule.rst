@@ -42,6 +42,9 @@ the newsletter exists in multiple languages.
 
     Newsletter preview
 
+The link of the preview works for one hour (:confval:`newsletter.previewLifetime`).
+When the preview says that it has expired, open the page again in the module.
+
 Below the preview, two buttons trigger a TEST dispatch and the final LIVE
 dispatch, see :ref:`usage-basic` for how the target channel is derived.
 The LIVE dispatch must be confirmed again in a dialog before it is sent.

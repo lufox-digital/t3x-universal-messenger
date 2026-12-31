@@ -1,0 +1,1 @@
+- The link of a newsletter preview works for a limited time, one hour by default. The new setting `newsletter.previewLifetime` changes it. An expired preview says how to get a new one. Links that an earlier version created no longer work; open the page again in the module. A planned dispatch is not affected, because Universal Messenger gets the content and not the link.

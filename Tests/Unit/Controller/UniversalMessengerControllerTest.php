@@ -878,7 +878,11 @@ final class UniversalMessengerControllerTest extends UnitTestCase
     public function theNewsletterUrlCarriesThePreviewTokenOfThePage(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = 'unit-test-encryption-key-not-secret';
-        $token                                              = new NewsletterPreviewToken(new HashService());
+
+        $configuration = self::createStub(Configuration::class);
+        $configuration->method('getNewsletterPreviewLifetime')->willReturn(3600);
+
+        $token = new NewsletterPreviewToken(new HashService(), $configuration);
 
         $subject = $this->newTestableController();
         $this->injectProperty($subject, 'newsletterPreviewToken', $token);

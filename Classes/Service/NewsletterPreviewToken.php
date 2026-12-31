@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Netresearch\UniversalMessenger\Service;
 
+use Netresearch\UniversalMessenger\Configuration;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\SingletonInterface;
@@ -23,12 +24,14 @@ use TYPO3\CMS\Core\SingletonInterface;
  *
  * The backend module builds every preview URL (the iframe in the module and the URL
  * createAction() fetches to build the mail body) with a token for the page it shows:
- * an HMAC of the page UID, keyed with the installation's encryption key. The
- * frontend preview plugin renders a page only with the token for that page, so only
- * URLs the backend issued make the server fetch and render a newsletter page.
+ * the end of its lifetime and an HMAC of the page UID and that end, keyed with the
+ * installation's encryption key. The frontend preview plugin renders a page only with the
+ * token for that page, so only URLs the backend issued make the server fetch and render a
+ * newsletter page.
  *
- * A token names one page and has no expiry: it grants the preview of that page, which
- * whoever holds the URL has already been shown.
+ * Both URLs are used right after they are built. The mailing service gets the rendered
+ * content and never the URL, so the lifetime (Configuration::getNewsletterPreviewLifetime())
+ * does not limit a planned dispatch.
  */
 class NewsletterPreviewToken implements SingletonInterface
 {
@@ -52,13 +55,20 @@ class NewsletterPreviewToken implements SingletonInterface
     private readonly HashService $hashService;
 
     /**
+     * @var Configuration
+     */
+    private readonly Configuration $configuration;
+
+    /**
      * Constructor.
      *
-     * @param HashService $hashService
+     * @param HashService   $hashService
+     * @param Configuration $configuration
      */
-    public function __construct(HashService $hashService)
+    public function __construct(HashService $hashService, Configuration $configuration)
     {
-        $this->hashService = $hashService;
+        $this->hashService   = $hashService;
+        $this->configuration = $configuration;
     }
 
     /**
@@ -70,11 +80,13 @@ class NewsletterPreviewToken implements SingletonInterface
      */
     public function create(int $pageId): string
     {
-        return $this->hashService->hmac((string) $pageId, self::HMAC_SCOPE, self::HMAC_ALGORITHM);
+        $end = $this->now() + $this->configuration->getNewsletterPreviewLifetime();
+
+        return $end . '.' . $this->hashService->hmac($this->signedText($pageId, $end), self::HMAC_SCOPE, self::HMAC_ALGORITHM);
     }
 
     /**
-     * Whether the token is the one create() issues for the given page.
+     * Whether create() issued the token for the given page and its lifetime has not ended.
      *
      * @param int    $pageId
      * @param string $token
@@ -83,8 +95,66 @@ class NewsletterPreviewToken implements SingletonInterface
      */
     public function isValid(int $pageId, string $token): bool
     {
-        return ($pageId > 0)
-            && ($token !== '')
-            && $this->hashService->validateHmac((string) $pageId, self::HMAC_SCOPE, $token, self::HMAC_ALGORITHM);
+        $end = $this->endOfIssuedToken($pageId, $token);
+
+        return ($end !== null) && ($end > $this->now());
+    }
+
+    /**
+     * Whether create() issued the token for the given page and its lifetime has ended.
+     *
+     * @param int    $pageId
+     * @param string $token
+     *
+     * @return bool
+     */
+    public function isExpired(int $pageId, string $token): bool
+    {
+        $end = $this->endOfIssuedToken($pageId, $token);
+
+        return ($end !== null) && ($end <= $this->now());
+    }
+
+    /**
+     * The end of the token's lifetime, or NULL when create() did not issue it for the page.
+     *
+     * @param int    $pageId
+     * @param string $token
+     *
+     * @return int|null
+     */
+    private function endOfIssuedToken(int $pageId, string $token): ?int
+    {
+        if (($pageId < 1) || (preg_match('/^(\d{1,12})\.([0-9a-f]+)$/D', $token, $matches) !== 1)) {
+            return null;
+        }
+
+        $end = (int) $matches[1];
+
+        return $this->hashService->validateHmac($this->signedText($pageId, $end), self::HMAC_SCOPE, $matches[2], self::HMAC_ALGORITHM)
+            ? $end
+            : null;
+    }
+
+    /**
+     * @param int $pageId
+     * @param int $end
+     *
+     * @return string
+     */
+    private function signedText(int $pageId, int $end): string
+    {
+        return $pageId . '|' . $end;
+    }
+
+    /**
+     * The real time. The date aspect of the Context is not used, because TYPO3 sets it to another
+     * day when the backend previews a page with a start or an end date.
+     *
+     * @return int
+     */
+    protected function now(): int
+    {
+        return time();
     }
 }
