@@ -447,6 +447,9 @@ class UniversalMessengerController extends AbstractBaseController implements Log
         }
 
         try {
+            // Building the URL also fails for a page without a site, but with an
+            // exception that does not tell this case from others.
+            $site          = $this->siteFinder->getSiteByPageId($this->pageId);
             $newsletterUrl = $this->getNewsletterUrl($this->pageId, false);
 
             // Check if the created newsletter URL is valid
@@ -454,16 +457,11 @@ class UniversalMessengerController extends AbstractBaseController implements Log
                 return $this->forwardFlashMessage('error.noSiteConfiguration');
             }
 
-            $site                = $this->siteFinder->getSiteByPageId($this->pageId);
             $newsletterType      = strtoupper($send);
             $newsletterChannelId = $this->getSuffixedChannelId($newsletterChannel, $newsletterType);
-        } catch (Exception) {
-            return $this->forwardFlashMessage('error.noSiteConfiguration');
-        }
 
-        // Without a proof that the answer is the newsletter of this page, this throws. Neither
-        // the test nor the live channel gets anything then.
-        try {
+            // Without a proof that the answer is the newsletter of this page, this throws. Neither
+            // the test nor the live channel gets anything then.
             $newsletterContent = $this->newsletterRenderService->renderNewsletterForDelivery(
                 $newsletterUrl,
                 $this->pageId,
@@ -478,7 +476,9 @@ class UniversalMessengerController extends AbstractBaseController implements Log
                 ],
             );
 
-            return $this->forwardFlashMessage(self::LABEL_NOT_SENT);
+            return $this->forwardFlashMessage(
+                ($exception instanceof SiteNotFoundException) ? 'error.noSiteConfiguration' : self::LABEL_NOT_SENT,
+            );
         }
 
         try {

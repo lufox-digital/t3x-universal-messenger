@@ -341,7 +341,10 @@ class NewsletterRenderService implements SingletonInterface
         $url = (string) $pageUri;
 
         if (!$this->isUrlValid($url)) {
-            throw new RuntimeException('Preview URL is invalid: ' . $url);
+            throw new RuntimeException(
+                'Preview URL is invalid: '
+                . ($pageUri instanceof UriInterface ? UriUtility::withoutQuery($pageUri) : ''),
+            );
         }
 
         return $this->getProvenContentFromUrl($url, self::VIEW_TYPE_NUMBER, $pageId, $languageId);
