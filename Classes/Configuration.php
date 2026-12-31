@@ -60,6 +60,13 @@ class Configuration
     private const NEWSLETTER_PREVIEW_LIFETIME_MAX = 2592000;
 
     /**
+     * The default time limit in seconds for the request that renders a newsletter page.
+     *
+     * @var int
+     */
+    private const NEWSLETTER_RENDER_TIMEOUT = 60;
+
+    /**
      * @var ConfigurationManagerInterface|null
      */
     private ?ConfigurationManagerInterface $configurationManager = null;
@@ -192,5 +199,22 @@ class Configuration
         return is_int($lifetime)
             ? min(max(self::NEWSLETTER_PREVIEW_LIFETIME_MIN, $lifetime), self::NEWSLETTER_PREVIEW_LIFETIME_MAX)
             : self::NEWSLETTER_PREVIEW_LIFETIME;
+    }
+
+    /**
+     * Returns the time limit in seconds for the request that renders a
+     * newsletter page. 0 means no limit.
+     *
+     * @return int
+     */
+    public function getNewsletterRenderTimeout(): int
+    {
+        $timeout = filter_var(
+            $this->getExtensionSetting('newsletter/renderTimeout'),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 0]],
+        );
+
+        return is_int($timeout) ? $timeout : self::NEWSLETTER_RENDER_TIMEOUT;
     }
 }

@@ -96,6 +96,7 @@ configuration section of the extension `universal_messenger`.
 | Enable logging                 | Webservice | 0             | Log all Universal Messenger API requests in a log file.                                                                                                                                                                                |
 | Test newsletter channel suffix | Expert     | _Test         | Enter the suffix for the TEST newsletter channels here.                                                                                                                                                                                |
 | Live newsletter channel suffix | Expert     | _Live         | Enter the suffix for the LIVE newsletter channels here.                                                                                                                                                                                |
+| Render timeout                 | Expert     | 60            | The time in seconds that a newsletter page may take to render. A delivery waits up to twice as long, because it requests the preview page, which requests the newsletter page. 0 means no limit.                                       |
 
 
 #### Webservice

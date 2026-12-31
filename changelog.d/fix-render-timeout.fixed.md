@@ -1,0 +1,1 @@
+- The internal requests that render a newsletter page for the preview and for a delivery have a time limit, so a page that hangs no longer blocks a PHP process without end. The new extension setting `newsletter.renderTimeout` holds the limit in seconds (default 60, 0 for no limit); a delivery waits up to twice as long. A page that needs longer is not sent, and the module says so.

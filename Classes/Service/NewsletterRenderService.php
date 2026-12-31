@@ -182,6 +182,10 @@ class NewsletterRenderService implements SingletonInterface
      * Returns content only when the answer proves that it is the newsletter of the given page
      * in the given language (NewsletterProofUtility).
      *
+     * The preview page itself requests the newsletter page (renderByPageId()). This request
+     * gets twice the time of that inner request, so the inner one ends first and its error
+     * reaches the log.
+     *
      * @param string $url        The URL of the preview page
      * @param int    $pageId     The UID of the newsletter page
      * @param int    $languageId The UID of the language
@@ -192,7 +196,13 @@ class NewsletterRenderService implements SingletonInterface
      */
     public function renderNewsletterForDelivery(string $url, int $pageId, int $languageId): string
     {
-        $content = $this->getProvenContentFromUrl($url, Constants::NEWSLETTER_PREVIEW_TYPENUM, $pageId, $languageId);
+        $content = $this->getProvenContentFromUrl(
+            $url,
+            Constants::NEWSLETTER_PREVIEW_TYPENUM,
+            $pageId,
+            $languageId,
+            2 * $this->configuration->getNewsletterRenderTimeout(),
+        );
 
         return $this->clearUpContent($content);
     }
@@ -344,7 +354,13 @@ class NewsletterRenderService implements SingletonInterface
             throw new RuntimeException('Preview URL is invalid: ' . $url);
         }
 
-        return $this->getProvenContentFromUrl($url, self::VIEW_TYPE_NUMBER, $pageId, $languageId);
+        return $this->getProvenContentFromUrl(
+            $url,
+            self::VIEW_TYPE_NUMBER,
+            $pageId,
+            $languageId,
+            $this->configuration->getNewsletterRenderTimeout(),
+        );
     }
 
     /**
@@ -406,13 +422,19 @@ class NewsletterRenderService implements SingletonInterface
      * @param int    $pageType
      * @param int    $pageId
      * @param int    $languageId
+     * @param int    $timeout    The time limit in seconds, 0 for no limit
      *
      * @return string
      *
      * @throws RuntimeException
      */
-    private function getProvenContentFromUrl(string $url, int $pageType, int $pageId, int $languageId): string
-    {
+    private function getProvenContentFromUrl(
+        string $url,
+        int $pageType,
+        int $pageId,
+        int $languageId,
+        int $timeout,
+    ): string {
         $requestId = NewsletterProofUtility::createRequestId();
         $response  = $this->sendRequest(
             $url . (str_contains($url, '?') ? '&' : '?') . NewsletterProofUtility::QUERY_PARAMETER . '=' . $requestId,
@@ -424,6 +446,7 @@ class NewsletterRenderService implements SingletonInterface
                     'Cache-Control' => 'no-cache',
                     'User-Agent'    => 'TYPO3',
                 ],
+                'timeout' => $timeout,
             ],
         );
 

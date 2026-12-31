@@ -51,8 +51,10 @@ final class ConfigurationTest extends FunctionalTestCase
 
     /**
      * Sets an extension setting the way settings.php does.
+     *
+     * @param array<string, int|string>|int|string $value
      */
-    private function setExtensionSetting(string $name, int|string $value): void
+    private function setExtensionSetting(string $name, array|int|string $value): void
     {
         /** @var array{EXTENSIONS: array{universal_messenger: array<string, mixed>, ...}, ...} $typo3ConfVars */
         $typo3ConfVars = &$GLOBALS['TYPO3_CONF_VARS'];
@@ -161,6 +163,36 @@ final class ConfigurationTest extends FunctionalTestCase
         }
 
         self::assertSame($expected, (new Configuration())->getNewsletterPageDokType());
+    }
+
+    /**
+     * An unset, empty or invalid setting falls back to the default of 60
+     * seconds; 0 switches the limit off.
+     *
+     * @return array<string, array{int|string|null, int}>
+     */
+    public static function newsletterRenderTimeouts(): array
+    {
+        return [
+            'not configured' => [null, 60],
+            'empty'          => ['', 60],
+            'no number'      => ['fast', 60],
+            'negative'       => ['-5', 60],
+            'no limit'       => ['0', 0],
+            'custom'         => ['180', 180],
+            'custom integer' => [180, 180],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('newsletterRenderTimeouts')]
+    public function returnsTheConfiguredNewsletterRenderTimeoutOrTheDefault(int|string|null $setting, int $expected): void
+    {
+        if ($setting !== null) {
+            $this->setExtensionSetting('newsletter', ['renderTimeout' => $setting]);
+        }
+
+        self::assertSame($expected, (new Configuration())->getNewsletterRenderTimeout());
     }
 
     /**
