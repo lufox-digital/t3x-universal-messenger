@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace Netresearch\UniversalMessenger\Tests\Functional\Controller;
 
-use RuntimeException;
 use TYPO3\CMS\Core\Attribute\AsAllowedCallable;
 
 /**
@@ -29,6 +28,6 @@ final class BrokenContentElement
     #[AsAllowedCallable]
     public function render(): string
     {
-        throw new RuntimeException('Secret detail of the element');
+        throw new BrokenContentElementException('Secret detail of the element');
     }
 }

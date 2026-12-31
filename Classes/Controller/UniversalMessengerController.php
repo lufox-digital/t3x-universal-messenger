@@ -456,13 +456,7 @@ class UniversalMessengerController extends AbstractBaseController implements Log
 
             $site                = $this->siteFinder->getSiteByPageId($this->pageId);
             $newsletterType      = strtoupper($send);
-            $newsletterChannelId = $newsletterChannel->getChannelId();
-
-            if ($newsletterType === self::NEWSLETTER_SEND_TYPE_TEST) {
-                $newsletterChannelId .= $this->configuration->getExtensionSetting('newsletter/testChannelSuffix') ?? '';
-            } else {
-                $newsletterChannelId .= $this->configuration->getExtensionSetting('newsletter/liveChannelSuffix') ?? '';
-            }
+            $newsletterChannelId = $this->getSuffixedChannelId($newsletterChannel, $newsletterType);
         } catch (Exception) {
             return $this->forwardFlashMessage('error.noSiteConfiguration');
         }
@@ -556,6 +550,23 @@ class UniversalMessengerController extends AbstractBaseController implements Log
         }
 
         return new ForwardResponse('index');
+    }
+
+    /**
+     * Returns the ID of the test or the live channel.
+     *
+     * @param NewsletterChannel $newsletterChannel
+     * @param string            $newsletterType
+     *
+     * @return string
+     */
+    private function getSuffixedChannelId(NewsletterChannel $newsletterChannel, string $newsletterType): string
+    {
+        $suffix = ($newsletterType === self::NEWSLETTER_SEND_TYPE_TEST)
+            ? $this->configuration->getExtensionSetting('newsletter/testChannelSuffix')
+            : $this->configuration->getExtensionSetting('newsletter/liveChannelSuffix');
+
+        return $newsletterChannel->getChannelId() . ($suffix ?? '');
     }
 
     /**

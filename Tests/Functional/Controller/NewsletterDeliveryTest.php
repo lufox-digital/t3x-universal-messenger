@@ -109,6 +109,21 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
      */
     private const LOGIN_PAGE = 'https://example.org/login';
 
+    private const SITE_URL = 'https://example.org/';
+
+    private const NEWSLETTER_URL = self::SITE_URL . 'newsletter';
+
+    private const TEXT = 'Camino opens on Monday';
+
+    private const ERROR_TEXT = 'Oops, an error occurred!';
+
+    private const NOT_FOUND_TEXT = 'Page not found';
+
+    private const LOGIN_TEXT = 'Please log in';
+
+    private const BROKEN_ELEMENT = 'tt_content.text = USER' . "\n"
+        . 'tt_content.text.userFunc = ' . BrokenContentElement::class . '->render';
+
     protected array $testExtensionsToLoad = [
         'netresearch/universal-messenger',
     ];
@@ -199,7 +214,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
     {
         $html = $this->send($send);
         self::assertSame(1, $this->sentMails);
-        self::assertStringContainsString('Camino opens on Monday', $this->sentHtml);
+        self::assertStringContainsString(self::TEXT, $this->sentHtml);
         self::assertStringNotContainsString(NewsletterProofUtility::HEADER, $this->sentHtml);
         self::assertStringNotContainsString(NewsletterProofUtility::QUERY_PARAMETER, $this->sentHtml);
         self::assertStringNotContainsString('NOT sent', $html);
@@ -226,10 +241,10 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
     {
         $this->answerSelfRequests([
             $request => static fn (RequestInterface $selfRequest): ResponseInterface => match ($answer) {
-                '404'                        => new HtmlResponse('Page not found', 404),
-                '500'                        => new HtmlResponse('Oops, an error occurred!', 500),
+                '404'                        => new HtmlResponse(self::NOT_FOUND_TEXT, 404),
+                '500'                        => new HtmlResponse(self::ERROR_TEXT, 500),
                 'redirect to a login page'   => new RedirectResponse(self::LOGIN_PAGE, 302),
-                'login page with status 200' => new HtmlResponse('Please log in'),
+                'login page with status 200' => new HtmlResponse(self::LOGIN_TEXT),
                 default                      => throw new ConnectException('Operation timed out', $selfRequest),
             },
         ]);
@@ -247,11 +262,11 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
 
         return [
             'a content element' => [
-                'tt_content.text = USER' . "\n" . 'tt_content.text.userFunc = ' . $broken,
+                self::BROKEN_ELEMENT,
                 'test',
             ],
             'a content element, live channel' => [
-                'tt_content.text = USER' . "\n" . 'tt_content.text.userFunc = ' . $broken,
+                self::BROKEN_ELEMENT,
                 'live',
             ],
             'an uncached content element' => [
@@ -260,7 +275,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
             ],
             'a content element, exception handler switched on by the site' => [
                 'config.contentObjectExceptionHandler = 1' . "\n"
-                . 'tt_content.text = USER' . "\n" . 'tt_content.text.userFunc = ' . $broken,
+                . self::BROKEN_ELEMENT,
                 'test',
             ],
             'an object of the container template' => [
@@ -293,7 +308,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
 
         self::assertSame(1, $this->sentMails);
         self::assertStringContainsString('Own container', $this->sentHtml);
-        self::assertStringContainsString('Camino opens on Monday', $this->sentHtml);
+        self::assertStringContainsString(self::TEXT, $this->sentHtml);
     }
 
     /**
@@ -343,7 +358,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
             $url      = $this->newsletterContentUrl() . ($requestId === null ? '' : '&' . NewsletterProofUtility::QUERY_PARAMETER . '=' . $requestId);
             $response = $this->requestFrontend(new Request($url, 'GET'));
 
-            self::assertStringContainsString('Camino opens on Monday', (string) $response->getBody());
+            self::assertStringContainsString(self::TEXT, (string) $response->getBody());
             self::assertSame(
                 $requestId !== null,
                 NewsletterProofUtility::isIn($response, NewsletterRenderService::VIEW_TYPE_NUMBER, self::NEWSLETTER_PAGE_ID, 0, (string) $requestId),
@@ -390,7 +405,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
         $this->send($send);
 
         self::assertSame(1, $this->sentMails);
-        self::assertStringContainsString('Camino opens on Monday', $this->sentHtml);
+        self::assertStringContainsString(self::TEXT, $this->sentHtml);
     }
 
     /**
@@ -401,7 +416,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
     public function onlyTheNewsletterPagesHaveAnOwnPartInTheIdentifierOfThePageCache(): void
     {
         $identifierParametersOf = function (int $pageType): array {
-            $serverRequest = (new ServerRequest('https://example.org/newsletter'))
+            $serverRequest = (new ServerRequest(self::NEWSLETTER_URL))
                 ->withAttribute('routing', new PageArguments(self::NEWSLETTER_PAGE_ID, (string) $pageType, []));
 
             $event = $this->get(EventDispatcherInterface::class)->dispatch(
@@ -422,7 +437,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
     #[Test]
     public function doesNotStoreANewsletterPageThatCannotBeRendered(): void
     {
-        $this->createTypoScript('tt_content.text = USER' . "\n" . 'tt_content.text.userFunc = ' . BrokenContentElement::class . '->render');
+        $this->createTypoScript(self::BROKEN_ELEMENT);
 
         self::assertSame(500, $this->requestFrontend(new Request($this->newsletterContentUrl(), 'GET'))->getStatusCode());
         self::assertSame(0, $this->getConnectionPool()->getConnectionForTable('cache_pages')->count('*', 'cache_pages', []));
@@ -454,14 +469,14 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
     #[Test]
     public function aBrokenContentElementDoesNotBreakTheWebsite(): void
     {
-        $this->createTypoScript('tt_content.text = USER' . "\n" . 'tt_content.text.userFunc = ' . BrokenContentElement::class . '->render');
+        $this->createTypoScript(self::BROKEN_ELEMENT);
 
         $response = $this->executeFrontendSubRequest(
-            (new InternalRequest('https://example.org/'))->withQueryParameters(['id' => (string) self::NEWSLETTER_PAGE_ID]),
+            (new InternalRequest(self::SITE_URL))->withQueryParameters(['id' => (string) self::NEWSLETTER_PAGE_ID]),
         );
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertStringContainsString('Oops, an error occurred!', (string) $response->getBody());
+        self::assertStringContainsString(self::ERROR_TEXT, (string) $response->getBody());
     }
 
     #[Test]
@@ -469,7 +484,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
     {
         $this->getConnectionPool()->getConnectionForTable('be_users')->update('be_users', ['lang' => 'de'], ['uid' => 1]);
         $this->logIn();
-        $this->answerSelfRequests([self::INNER => static fn (): ResponseInterface => new HtmlResponse('Page not found', 404)]);
+        $this->answerSelfRequests([self::INNER => static fn (): ResponseInterface => new HtmlResponse(self::NOT_FOUND_TEXT, 404)]);
 
         self::assertStringContainsString('Der Newsletter wurde NICHT versendet', $this->send('test'));
     }
@@ -482,9 +497,9 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
     {
         $this->send('test');
         $previewUrl = $this->requestedUrls[0];
-        self::assertStringContainsString('Camino opens on Monday', (string) $this->requestFrontend(new Request($previewUrl, 'GET'))->getBody());
+        self::assertStringContainsString(self::TEXT, (string) $this->requestFrontend(new Request($previewUrl, 'GET'))->getBody());
 
-        $this->createTypoScript('tt_content.text = USER' . "\n" . 'tt_content.text.userFunc = ' . BrokenContentElement::class . '->render');
+        $this->createTypoScript(self::BROKEN_ELEMENT);
         $response = $this->requestFrontend(new Request($previewUrl, 'GET'));
 
         self::assertSame(503, $response->getStatusCode());
@@ -526,7 +541,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
         $this->requestFrontend(new Request(
             $request === self::INNER
                 ? $this->newsletterContentUrl()
-                : 'https://example.org/newsletter?type=' . Constants::NEWSLETTER_PREVIEW_TYPENUM,
+                : self::NEWSLETTER_URL . '?type=' . Constants::NEWSLETTER_PREVIEW_TYPENUM,
             'GET',
         ));
 
@@ -553,7 +568,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
 
     private function newsletterContentUrl(): string
     {
-        return 'https://example.org/newsletter?type=' . NewsletterRenderService::VIEW_TYPE_NUMBER;
+        return self::NEWSLETTER_URL . '?type=' . NewsletterRenderService::VIEW_TYPE_NUMBER;
     }
 
     private function assertNothingIsSent(string $html): void
@@ -607,7 +622,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
 
             // Whoever follows the redirect gets the login page.
             if ($url === self::LOGIN_PAGE) {
-                return new HtmlResponse('Please log in');
+                return new HtmlResponse(self::LOGIN_TEXT);
             }
 
             $kind = str_contains($url, 'type=' . Constants::NEWSLETTER_PREVIEW_TYPENUM) ? self::OUTER : self::INNER;
@@ -628,7 +643,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
         try {
             return $this->executeFrontendSubRequest(new InternalRequest((string) $request->getUri()));
         } catch (Throwable) {
-            return new HtmlResponse('Oops, an error occurred!', 500);
+            return new HtmlResponse(self::ERROR_TEXT, 500);
         } finally {
             GeneralUtility::setContainer($container);
         }
@@ -673,7 +688,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
         $this->getConnectionPool()->getConnectionForTable('tt_content')->insert('tt_content', [
             'pid'      => self::NEWSLETTER_PAGE_ID,
             'CType'    => 'text',
-            'bodytext' => 'Camino opens on Monday',
+            'bodytext' => self::TEXT,
         ]);
     }
 
@@ -726,7 +741,7 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
     {
         $this->get(SiteWriter::class)->write('camino', [
             'rootPageId' => self::ROOT_PAGE_ID,
-            'base'       => 'https://example.org/',
+            'base'       => self::SITE_URL,
             'languages'  => [
                 [
                     'title'      => 'English',
