@@ -60,7 +60,8 @@ class Configuration
     private const NEWSLETTER_PREVIEW_LIFETIME_MAX = 2592000;
 
     /**
-     * The default time limit in seconds for the request that renders a newsletter page.
+     * The time limit in seconds for the request that renders a newsletter page, where neither
+     * the extension nor TYPO3 has a limit.
      *
      * @var int
      */
@@ -203,7 +204,8 @@ class Configuration
 
     /**
      * Returns the time limit in seconds for the request that renders a
-     * newsletter page. 0 means no limit.
+     * newsletter page. 0 means no limit. Without a setting of its own the
+     * general limit of TYPO3 for HTTP requests counts, if there is one.
      *
      * @return int
      */
@@ -215,6 +217,16 @@ class Configuration
             ['options' => ['min_range' => 0]],
         );
 
-        return is_int($timeout) ? $timeout : self::NEWSLETTER_RENDER_TIMEOUT;
+        if (is_int($timeout)) {
+            return $timeout;
+        }
+
+        $typo3ConfVars  = $GLOBALS['TYPO3_CONF_VARS'] ?? [];
+        $httpOptions    = is_array($typo3ConfVars) ? ($typo3ConfVars['HTTP'] ?? []) : [];
+        $generalTimeout = is_array($httpOptions) ? ($httpOptions['timeout'] ?? 0) : 0;
+
+        return (is_numeric($generalTimeout) && $generalTimeout > 0)
+            ? (int) ceil((float) $generalTimeout)
+            : self::NEWSLETTER_RENDER_TIMEOUT;
     }
 }

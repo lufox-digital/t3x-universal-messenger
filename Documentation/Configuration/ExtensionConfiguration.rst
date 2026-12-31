@@ -111,15 +111,15 @@ Expert
 ..  confval:: newsletter.renderTimeout
 
     :type: int
-    :Default: 60
+    :Default: empty
     :Path: Expert > Render timeout
 
     The time in seconds that a newsletter page may take to render. TYPO3
     requests the page over HTTP for the preview and for a delivery, and
     stops the request after this time. A delivery waits up to twice as
     long, because it requests the preview page, which in turn requests the
-    newsletter page. ``0`` means no limit. For these requests this value
-    replaces the general limit ``HTTP/timeout`` of TYPO3.
+    newsletter page. ``0`` means no limit. An empty field means: the general
+    limit ``HTTP/timeout`` of TYPO3 if it is above 0, otherwise 60 seconds.
 
 ..  _configuration-extension-configuration-test-live-channels:
 

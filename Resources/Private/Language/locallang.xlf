@@ -33,7 +33,7 @@
                 <source>Preview link lifetime: How long a newsletter preview link works, in seconds. The shortest time is 60 seconds, the longest is 2592000 (30 days).</source>
             </trans-unit>
             <trans-unit id="config.expert.renderTimeout">
-                <source>Render timeout: The time in seconds that a newsletter page may take to render. A delivery waits up to twice as long, because it requests the preview page, which requests the newsletter page. 0 means no limit.</source>
+                <source>Render timeout: The time in seconds that a newsletter page may take to render. A delivery waits up to twice as long, because it requests the preview page, which requests the newsletter page. 0 means no limit. Empty means the general limit HTTP/timeout of TYPO3 if it is above 0, otherwise 60 seconds.</source>
             </trans-unit>
             <!-- common -->
             <trans-unit id="common.universalMessenger">

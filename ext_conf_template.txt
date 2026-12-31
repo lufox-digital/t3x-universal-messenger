@@ -20,4 +20,4 @@ newsletter.liveChannelSuffix = _Live
 newsletter.previewLifetime = 3600
 
 # cat=Expert; type=int+; label=LLL:EXT:universal_messenger/Resources/Private/Language/locallang.xlf:config.expert.renderTimeout
-newsletter.renderTimeout = 60
+newsletter.renderTimeout =

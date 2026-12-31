@@ -166,28 +166,38 @@ final class ConfigurationTest extends FunctionalTestCase
     }
 
     /**
-     * An unset, empty or invalid setting falls back to the default of 60
-     * seconds; 0 switches the limit off.
+     * An unset, empty or invalid setting falls back to the general limit of
+     * TYPO3, and to 60 seconds without one; 0 switches the limit off.
      *
-     * @return array<string, array{int|string|null, int}>
+     * @return array<string, array{int|string|null, float|int|string, int}> the setting, HTTP/timeout, the limit
      */
     public static function newsletterRenderTimeouts(): array
     {
         return [
-            'not configured' => [null, 60],
-            'empty'          => ['', 60],
-            'no number'      => ['fast', 60],
-            'negative'       => ['-5', 60],
-            'no limit'       => ['0', 0],
-            'custom'         => ['180', 180],
-            'custom integer' => [180, 180],
+            'not configured, no general limit' => [null, 0, 60],
+            'empty, no general limit'          => ['', 0, 60],
+            'no number, no general limit'      => ['fast', 0, 60],
+            'negative, no general limit'       => ['-5', 0, 60],
+            'not configured, general limit'    => [null, 300, 300],
+            'empty, general limit'             => ['', 300, 300],
+            'empty, short general limit'       => ['', 5, 5],
+            'empty, general limit as text'     => ['', '300', 300],
+            'empty, part of a second'          => ['', 0.5, 1],
+            'empty, invalid general limit'     => ['', -1, 60],
+            'no limit'                         => ['0', 300, 0],
+            'custom, general limit'            => ['60', 300, 60],
+            'custom integer'                   => [180, 0, 180],
         ];
     }
 
     #[Test]
     #[DataProvider('newsletterRenderTimeouts')]
-    public function returnsTheConfiguredNewsletterRenderTimeoutOrTheDefault(int|string|null $setting, int $expected): void
+    public function returnsTheConfiguredNewsletterRenderTimeoutOrTheGeneralLimit(int|string|null $setting, float|int|string $generalTimeout, int $expected): void
     {
+        /** @var array{HTTP: array<string, mixed>, ...} $typo3ConfVars */
+        $typo3ConfVars                    = &$GLOBALS['TYPO3_CONF_VARS'];
+        $typo3ConfVars['HTTP']['timeout'] = $generalTimeout;
+
         if ($setting !== null) {
             $this->setExtensionSetting('newsletter', ['renderTimeout' => $setting]);
         }

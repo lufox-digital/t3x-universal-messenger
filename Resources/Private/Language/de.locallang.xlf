@@ -33,7 +33,7 @@
                 <target>Gültigkeit der Vorschau-Links: So lange funktioniert der Link zu einer Newsletter-Vorschau, in Sekunden. Der kleinste Wert ist 60, der größte 2592000 (30 Tage).</target>
             </trans-unit>
             <trans-unit id="config.expert.renderTimeout">
-                <target>Zeitlimit für das Rendern: Die Zeit in Sekunden, die das Rendern einer Newsletter-Seite dauern darf. Ein Versand wartet bis zu doppelt so lange, weil er die Vorschauseite abruft und diese die Newsletter-Seite. 0 bedeutet kein Limit.</target>
+                <target>Zeitlimit für das Rendern: Die Zeit in Sekunden, die das Rendern einer Newsletter-Seite dauern darf. Ein Versand wartet bis zu doppelt so lange, weil er die Vorschauseite abruft und diese die Newsletter-Seite. 0 bedeutet kein Limit. Ein leeres Feld bedeutet: das allgemeine Limit HTTP/timeout von TYPO3, wenn es über 0 liegt, sonst 60 Sekunden.</target>
             </trans-unit>
             <!-- common -->
             <trans-unit id="common.universalMessenger">
