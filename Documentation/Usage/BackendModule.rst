@@ -80,7 +80,9 @@ names the cause:
 -   ``no valid response header X-Universal-Messenger-Newsletter`` together
     with status code 200: another page answered, for example a login or
     maintenance page, or a proxy or firewall in front of TYPO3 removes this
-    header. Allow the header there.
+    header, or it removes the unknown query parameter
+    ``tx_universalmessenger_request`` from the request, so that TYPO3 adds
+    no header. Allow the header and the parameter there.
 
 A content element with its own TypoScript setting ``exceptionHandler = 1``
 is an exception: TYPO3 then puts an error text in place of the element.
