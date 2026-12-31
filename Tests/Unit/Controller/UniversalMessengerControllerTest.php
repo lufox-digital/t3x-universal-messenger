@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace Netresearch\UniversalMessenger\Tests\Unit\Controller;
 
-use DateTimeImmutable;
 use Netresearch\Sdk\UniversalMessenger\Exception\ServiceException;
 use Netresearch\Sdk\UniversalMessenger\Request\Event;
 use Netresearch\Sdk\UniversalMessenger\Request\Event\Data;
@@ -37,8 +36,6 @@ use ReflectionProperty;
 use RuntimeException;
 use TYPO3\CMS\Backend\Domain\Repository\Localization\LocalizationRepository;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
-use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Context\DateTimeAspect;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Domain\RawRecord;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
@@ -885,10 +882,7 @@ final class UniversalMessengerControllerTest extends UnitTestCase
         $configuration = self::createStub(Configuration::class);
         $configuration->method('getNewsletterPreviewLifetime')->willReturn(3600);
 
-        $context = new Context();
-        $context->setAspect('date', new DateTimeAspect(new DateTimeImmutable('@1800000000')));
-
-        $token = new NewsletterPreviewToken(new HashService(), $configuration, $context);
+        $token = new NewsletterPreviewToken(new HashService(), $configuration);
 
         $subject = $this->newTestableController();
         $this->injectProperty($subject, 'newsletterPreviewToken', $token);

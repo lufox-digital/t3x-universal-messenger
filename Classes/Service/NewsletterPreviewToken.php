@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace Netresearch\UniversalMessenger\Service;
 
 use Netresearch\UniversalMessenger\Configuration;
-use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\SingletonInterface;
@@ -61,22 +60,15 @@ class NewsletterPreviewToken implements SingletonInterface
     private readonly Configuration $configuration;
 
     /**
-     * @var Context
-     */
-    private readonly Context $context;
-
-    /**
      * Constructor.
      *
      * @param HashService   $hashService
      * @param Configuration $configuration
-     * @param Context       $context
      */
-    public function __construct(HashService $hashService, Configuration $configuration, Context $context)
+    public function __construct(HashService $hashService, Configuration $configuration)
     {
         $this->hashService   = $hashService;
         $this->configuration = $configuration;
-        $this->context       = $context;
     }
 
     /**
@@ -156,10 +148,13 @@ class NewsletterPreviewToken implements SingletonInterface
     }
 
     /**
+     * The real time. The date aspect of the Context is not used, because TYPO3 sets it to another
+     * day when the backend previews a page with a start or an end date.
+     *
      * @return int
      */
-    private function now(): int
+    protected function now(): int
     {
-        return $this->context->getAspect('date')->get('timestamp');
+        return time();
     }
 }

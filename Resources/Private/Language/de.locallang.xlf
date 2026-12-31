@@ -30,7 +30,7 @@
                 <target>Live-Newsletter-Kanal Suffix: Tragen Sie hier den Suffix für die LIVE-Newsletter-Kanäle ein.</target>
             </trans-unit>
             <trans-unit id="config.expert.previewLifetime">
-                <target>Gültigkeit der Vorschau-Links: So lange funktioniert der Link zu einer Newsletter-Vorschau, in Sekunden. Der kleinste Wert ist 60 Sekunden.</target>
+                <target>Gültigkeit der Vorschau-Links: So lange funktioniert der Link zu einer Newsletter-Vorschau, in Sekunden. Der kleinste Wert ist 60, der größte 2592000 (30 Tage).</target>
             </trans-unit>
             <!-- common -->
             <trans-unit id="common.universalMessenger">

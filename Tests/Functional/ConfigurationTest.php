@@ -117,6 +117,8 @@ final class ConfigurationTest extends FunctionalTestCase
             'as the module stores it'     => ['600', 600],
             'as settings.php may hold it' => [600, 600],
             'too short for a dispatch'    => [0, 60],
+            'longer than 30 days'         => ['1000000000000', 2592000],
+            'the largest number'          => [PHP_INT_MAX, 2592000],
         ];
     }
 

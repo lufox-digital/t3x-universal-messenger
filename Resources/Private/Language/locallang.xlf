@@ -30,7 +30,7 @@
                 <source>Live newsletter channel suffix: Enter the suffix for the LIVE newsletter channels here.</source>
             </trans-unit>
             <trans-unit id="config.expert.previewLifetime">
-                <source>Preview link lifetime: How long a newsletter preview link works, in seconds. The shortest time is 60 seconds.</source>
+                <source>Preview link lifetime: How long a newsletter preview link works, in seconds. The shortest time is 60 seconds, the longest is 2592000 (30 days).</source>
             </trans-unit>
             <!-- common -->
             <trans-unit id="common.universalMessenger">

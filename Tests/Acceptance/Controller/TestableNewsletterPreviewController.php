@@ -14,13 +14,10 @@ declare(strict_types=1);
 
 namespace Netresearch\UniversalMessenger\Tests\Acceptance\Controller;
 
-use DateTimeImmutable;
 use Netresearch\UniversalMessenger\Configuration;
 use Netresearch\UniversalMessenger\Controller\NewsletterPreviewController;
 use Netresearch\UniversalMessenger\Service\NewsletterPreviewToken;
 use Netresearch\UniversalMessenger\Service\NewsletterRenderService;
-use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Context\DateTimeAspect;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Http\ResponseFactory;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -130,9 +127,16 @@ final class TestableNewsletterPreviewController extends NewsletterPreviewControl
             }
         };
 
-        $context = new Context();
-        $context->setAspect('date', new DateTimeAspect(new DateTimeImmutable('@' . $now)));
+        return new class (new HashService(), $configuration, $now) extends NewsletterPreviewToken {
+            public function __construct(HashService $hashService, Configuration $configuration, private readonly int $time)
+            {
+                parent::__construct($hashService, $configuration);
+            }
 
-        return new NewsletterPreviewToken(new HashService(), $configuration, $context);
+            protected function now(): int
+            {
+                return $this->time;
+            }
+        };
     }
 }

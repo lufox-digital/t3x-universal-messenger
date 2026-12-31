@@ -53,6 +53,13 @@ class Configuration
     private const NEWSLETTER_PREVIEW_LIFETIME_MIN = 60;
 
     /**
+     * The longest lifetime of a newsletter preview link in seconds, 30 days.
+     *
+     * @var int
+     */
+    private const NEWSLETTER_PREVIEW_LIFETIME_MAX = 2592000;
+
+    /**
      * @var ConfigurationManagerInterface|null
      */
     private ?ConfigurationManagerInterface $configurationManager = null;
@@ -183,7 +190,7 @@ class Configuration
         );
 
         return is_int($lifetime)
-            ? max(self::NEWSLETTER_PREVIEW_LIFETIME_MIN, $lifetime)
+            ? min(max(self::NEWSLETTER_PREVIEW_LIFETIME_MIN, $lifetime), self::NEWSLETTER_PREVIEW_LIFETIME_MAX)
             : self::NEWSLETTER_PREVIEW_LIFETIME;
     }
 }

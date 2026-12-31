@@ -22,6 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\DateTimeAspect;
 use TYPO3\CMS\Core\Crypto\HashService;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 /**
@@ -32,6 +33,8 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 final class NewsletterPreviewTokenTest extends UnitTestCase
 {
     private const NOW = 1800000000;
+
+    protected bool $resetSingletonInstances = true;
 
     protected function setUp(): void
     {
@@ -44,10 +47,17 @@ final class NewsletterPreviewTokenTest extends UnitTestCase
         $configuration = self::createStub(Configuration::class);
         $configuration->method('getNewsletterPreviewLifetime')->willReturn($lifetime);
 
-        $context = new Context();
-        $context->setAspect('date', new DateTimeAspect(new DateTimeImmutable('@' . $now)));
+        return new class (new HashService(), $configuration, $now) extends NewsletterPreviewToken {
+            public function __construct(HashService $hashService, Configuration $configuration, private readonly int $time)
+            {
+                parent::__construct($hashService, $configuration);
+            }
 
-        return new NewsletterPreviewToken(new HashService(), $configuration, $context);
+            protected function now(): int
+            {
+                return $this->time;
+            }
+        };
     }
 
     #[Test]
@@ -59,6 +69,25 @@ final class NewsletterPreviewTokenTest extends UnitTestCase
         self::assertFalse($this->subject(self::NOW + 599)->isExpired(10, $token));
         self::assertFalse($this->subject(self::NOW + 600)->isValid(10, $token));
         self::assertTrue($this->subject(self::NOW + 600)->isExpired(10, $token));
+    }
+
+    /**
+     * The backend adds a simulated date to the preview of a page with a start date, and TYPO3
+     * renders the page as on that day. A link that was issued a moment ago still works.
+     */
+    #[Test]
+    public function aSimulatedDateDoesNotEndATokenEarly(): void
+    {
+        $configuration = self::createStub(Configuration::class);
+        $configuration->method('getNewsletterPreviewLifetime')->willReturn(3600);
+
+        $subject = new NewsletterPreviewToken(new HashService(), $configuration);
+        $token   = $subject->create(10);
+
+        GeneralUtility::makeInstance(Context::class)->setAspect('date', new DateTimeAspect(new DateTimeImmutable('+1 week')));
+
+        self::assertTrue($subject->isValid(10, $token));
+        self::assertFalse($subject->isExpired(10, $token));
     }
 
     #[Test]
@@ -74,9 +103,11 @@ final class NewsletterPreviewTokenTest extends UnitTestCase
     #[Test]
     public function onlyATokenOfThePageCanBeExpired(): void
     {
+        $token = $this->subject()->create(10);
         $later = $this->subject(self::NOW + 7200);
 
-        self::assertFalse($later->isExpired(11, $this->subject()->create(10)));
+        self::assertTrue($later->isExpired(10, $token));
+        self::assertFalse($later->isExpired(11, $token));
         self::assertFalse($later->isExpired(10, ''));
         self::assertFalse($later->isExpired(10, 'not-a-token'));
     }
