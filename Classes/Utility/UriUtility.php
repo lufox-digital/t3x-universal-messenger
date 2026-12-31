@@ -84,6 +84,22 @@ final class UriUtility
     }
 
     /**
+     * Returns the scheme, host, port and path of the given URI, for a message that must not
+     * hold the query or the credentials of the address.
+     *
+     * @param UriInterface $uri
+     *
+     * @return string
+     */
+    public static function withoutQuery(UriInterface $uri): string
+    {
+        return (string) $uri
+            ->withUserInfo('')
+            ->withQuery('')
+            ->withFragment('');
+    }
+
+    /**
      * Re-validates the given request's Host header against TYPO3's configured
      * trustedHostsPattern ($GLOBALS['TYPO3_CONF_VARS']['SYS']['trustedHostsPattern']), using
      * the same algorithm as TYPO3\CMS\Core\Middleware\VerifyHostHeader (the middleware that

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!--
+    SPDX-FileCopyrightText: Lufox Digital GmbH
+    SPDX-License-Identifier: LicenseRef-Netresearch-Restricted-Use
+-->
+<xliff version="1.0">
+    <file source-language="en" datatype="plaintext" original="messages">
+        <header/>
+        <body>
+            <trans-unit id="notSent">
+                <source>The newsletter was NOT sent: the newsletter page could not be rendered completely, or its answer did not prove that it is the newsletter. The TYPO3 log names the cause. After an update of this extension, clear ALL caches ("Flush all caches" in the backend or "vendor/bin/typo3 cache:flush"), not only the group "system". If the log says that there is no valid response header X-Universal-Messenger-Newsletter, another page answered, or a proxy or firewall in front of TYPO3 removes this header.</source>
+            </trans-unit>
+            <trans-unit id="previewFailed">
+                <source>The newsletter page could not be rendered, so there is no preview, and a delivery would send nothing. The TYPO3 log names the cause.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 use Netresearch\UniversalMessenger\Middleware\DecodeCurlyBracesMiddleware;
 use Netresearch\UniversalMessenger\Middleware\InlineCssMiddleware;
+use Netresearch\UniversalMessenger\Middleware\NewsletterProofMiddleware;
 
 return [
     'frontend' => [
@@ -30,6 +31,12 @@ return [
             // when middlewares are modifying the request.
             'before' => [
                 'netresearch/universal-messenger/inline-css',
+            ],
+        ],
+        'netresearch/universal-messenger/newsletter-proof' => [
+            'target' => NewsletterProofMiddleware::class,
+            'after'  => [
+                'typo3/cms-frontend/content-length-headers',
             ],
         ],
     ],

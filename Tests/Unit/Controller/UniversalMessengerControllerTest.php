@@ -34,6 +34,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use ReflectionProperty;
 use RuntimeException;
+use TypeError;
 use TYPO3\CMS\Backend\Domain\Repository\Localization\LocalizationRepository;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Crypto\HashService;
@@ -420,14 +421,38 @@ final class UniversalMessengerControllerTest extends UnitTestCase
     /**
      * The catch block above is written as `catch (Exception)`, not
      * `catch (SiteNotFoundException)`: proves it stays generic by throwing a
-     * different, unrelated exception type from a different collaborator in
-     * the same try block, not just the one SiteNotFoundException the
-     * sibling test above already covers.
+     * different, unrelated exception type, not just the one
+     * SiteNotFoundException the sibling test above already covers.
      */
     #[Test]
-    public function createActionRejectsWithNoSiteConfigurationWhenNewsletterRenderServiceThrows(): void
+    public function createActionRejectsWithNoSiteConfigurationForAnyFailureOfTheSiteFinder(): void
     {
         $subject = $this->createSubjectRejectedForNoSiteConfiguration();
+
+        $siteFinder = self::createStub(SiteFinder::class);
+        $siteFinder
+            ->method('getSiteByPageId')
+            ->willThrowException(new RuntimeException('The site configuration cannot be read.'));
+        $this->injectProperty($subject, 'siteFinder', $siteFinder);
+
+        $subject->createAction($this->createNewsletterChannelStub(self::CONFIGURED_CHANNEL_UID));
+
+        self::assertSame(
+            ['error.noSiteConfiguration'],
+            $subject->forwardedFlashMessages,
+        );
+    }
+
+    /**
+     * Whatever goes wrong while the newsletter is rendered or checked, nothing
+     * reaches the webservice, the editor reads that nothing was sent, and the
+     * log holds the cause. An Error counts as much as an Exception.
+     */
+    #[Test]
+    public function createActionSendsNothingAndLogsTheCauseWhenTheNewsletterIsNotRendered(): void
+    {
+        $subject = $this->createSubjectRejectedForNoSiteConfiguration();
+        $cause   = new TypeError('Rendering the newsletter page failed.');
 
         $this->injectProperty(
             $subject,
@@ -435,20 +460,34 @@ final class UniversalMessengerControllerTest extends UnitTestCase
             $this->createSiteFinderStub(),
         );
 
-        $newsletterRenderService = self::createStub(NewsletterRenderService::class);
+        $newsletterRenderService = $this->createMock(NewsletterRenderService::class);
         $newsletterRenderService
-            ->method('renderNewsletterPage')
-            ->willThrowException(new RuntimeException('Rendering the newsletter page failed.'));
+            ->expects($this->once())
+            ->method('renderNewsletterForDelivery')
+            ->willThrowException($cause);
+        $newsletterRenderService
+            ->expects($this->never())
+            ->method('renderNewsletterPage');
         $this->injectProperty(
             $subject,
             'newsletterRenderService',
             $newsletterRenderService,
         );
+        $this->injectProperty($subject, 'currentSelectedLanguage', 0);
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger
+            ->expects($this->once())
+            ->method('error')
+            ->with($cause->getMessage(), self::callback(
+                static fn (array $context): bool => $context['exception'] === $cause && is_int($context['pageId']),
+            ));
+        $subject->setLogger($logger);
 
         $subject->createAction($this->createNewsletterChannelStub(self::CONFIGURED_CHANNEL_UID));
 
         self::assertSame(
-            ['error.noSiteConfiguration'],
+            ['LLL:EXT:universal_messenger/Resources/Private/Language/locallang_delivery.xlf:notSent'],
             $subject->forwardedFlashMessages,
         );
     }
@@ -1550,7 +1589,7 @@ final class UniversalMessengerControllerTest extends UnitTestCase
     {
         $newsletterRenderService = self::createStub(NewsletterRenderService::class);
         $newsletterRenderService
-            ->method('renderNewsletterPage')
+            ->method('renderNewsletterForDelivery')
             ->willReturn('<html>Rendered newsletter content</html>');
 
         return $newsletterRenderService;

@@ -163,4 +163,13 @@ final class UriUtilityTest extends UnitTestCase
             GeneralUtility::flushInternalRuntimeCaches();
         }
     }
+
+    #[Test]
+    public function returnsSchemeHostPortAndPathOfAUri(): void
+    {
+        self::assertSame(
+            'https://example.com:8443/some-page',
+            UriUtility::withoutQuery(new Uri('https://user:password@example.com:8443/some-page?type=1&id=2#section')),
+        );
+    }
 }

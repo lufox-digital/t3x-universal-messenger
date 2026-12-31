@@ -17,10 +17,11 @@ namespace Netresearch\UniversalMessenger\Tests\Unit\Service;
 use Netresearch\UniversalMessenger\Configuration;
 use Netresearch\UniversalMessenger\Service\NewsletterRenderService;
 use Netresearch\UniversalMessenger\Tests\Unit\TrustedServerRequestTrait;
+use Netresearch\UniversalMessenger\Utility\NewsletterProofUtility;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Http\RequestFactory;
-use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Routing\RouterInterface;
@@ -49,6 +50,12 @@ final class NewsletterRenderServiceRelativeBaseTest extends UnitTestCase
 {
     use NewsletterContentResponseTrait;
     use TrustedServerRequestTrait;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = 'unit-test-encryption-key-not-secret';
+    }
 
     /**
      * Router::generateUri() returning a host-less URI (the relative-base symptom) must
@@ -118,8 +125,8 @@ final class NewsletterRenderServiceRelativeBaseTest extends UnitTestCase
 
     /**
      * Builds the service under test with SiteFinder/Router wired to $routerStub, and
-     * RequestFactory stubbed to assert the fetched URL is exactly $expectedFetchedUrl
-     * (the actual regression check both tests above rely on).
+     * RequestFactory stubbed to assert the fetched URL is exactly $expectedFetchedUrl and the
+     * ID of the request (the actual regression check both tests above rely on).
      */
     private function createSubject(RouterInterface $routerStub, string $expectedFetchedUrl): NewsletterRenderService
     {
@@ -137,13 +144,13 @@ final class NewsletterRenderServiceRelativeBaseTest extends UnitTestCase
         $requestFactoryStub
             ->method('request')
             ->willReturnCallback(
-                function (string $url) use ($expectedFetchedUrl): Response {
-                    self::assertSame(
-                        $expectedFetchedUrl,
+                function (string $url) use ($expectedFetchedUrl): ResponseInterface {
+                    self::assertMatchesRegularExpression(
+                        '/^' . preg_quote($expectedFetchedUrl . '&' . NewsletterProofUtility::QUERY_PARAMETER, '/') . '=[0-9a-f]{32}$/D',
                         $url,
                     );
 
-                    return $this->createNewsletterContentResponse();
+                    return $this->createProvenContentResponse($url, 42);
                 },
             );
 

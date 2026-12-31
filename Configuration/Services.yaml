@@ -33,5 +33,19 @@ services:
             - name: event.listener
               event: TYPO3\CMS\Backend\View\Event\PageContentPreviewRenderingEvent
 
+    Netresearch\UniversalMessenger\Frontend\EventListener\FailOnBrokenNewsletterContentEventListener:
+        tags:
+            - name: event.listener
+              event: TYPO3\CMS\Frontend\Event\ModifyTypoScriptConfigEvent
+
+    Netresearch\UniversalMessenger\Frontend\EventListener\SeparateNewsletterPageCacheEventListener:
+        tags:
+            - name: event.listener
+              event: TYPO3\CMS\Frontend\Event\BeforePageCacheIdentifierIsHashedEvent
+            - name: event.listener
+              identifier: 'netresearch/universal-messenger/store-only-pages-that-fail-as-a-whole'
+              event: TYPO3\CMS\Frontend\Event\AfterCacheableContentIsGeneratedEvent
+              method: storeOnlyPagesThatFailAsAWhole
+
     Netresearch\UniversalMessenger\Controller\UniversalMessengerController:
         tags: [ 'backend.controller' ]

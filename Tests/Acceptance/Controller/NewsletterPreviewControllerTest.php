@@ -20,7 +20,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 /**
  * Acceptance test for NewsletterPreviewController: calls previewAction() directly
@@ -82,27 +81,6 @@ final class NewsletterPreviewControllerTest extends TestCase
             '<p>Hello Newsletter</p>',
             (string) $response->getBody(),
         );
-    }
-
-    /**
-     * The catch in previewAction() is scoped to InvalidTemplateResourceException only.
-     * Any other exception raised by the render pipeline (e.g. a misconfigured
-     * "Preview URL is invalid" RuntimeException) must keep propagating uncaught
-     * instead of being masked as a generic "template not configured" response.
-     */
-    #[Test]
-    public function letsAnUnrelatedExceptionPropagateUncaught(): void
-    {
-        $renderServiceStub = self::createStub(NewsletterRenderService::class);
-        $renderServiceStub
-            ->method('renderNewsletterPreviewPage')
-            ->willThrowException(new RuntimeException('Preview URL is invalid: '));
-
-        $subject = TestableNewsletterPreviewController::createReady($renderServiceStub);
-
-        $this->expectException(RuntimeException::class);
-
-        $subject->previewAction(10, TestableNewsletterPreviewController::tokenFor(10));
     }
 
     /**

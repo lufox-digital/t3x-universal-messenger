@@ -62,3 +62,35 @@ The LIVE dispatch must be confirmed again in a dialog before it is sent.
     event ID, the banner is a reminder that this newsletter/language
     combination has already gone out, not a report of a send that just
     happened.
+
+..  _usage-backend-module-not-sent:
+
+The newsletter was NOT sent
+===========================
+
+The module sends a newsletter only when its page was rendered completely.
+Otherwise it says that the newsletter was NOT sent, and Universal Messenger
+gets nothing. You can send it again when the cause is removed. The TYPO3 log
+names the cause:
+
+-   A status code other than 200, for example 404, 302 or 503: the page
+    cannot be reached without a login, redirects, or fails. When a single
+    content element fails, the whole newsletter fails, and the log also
+    contains the error of the element.
+-   ``no valid response header X-Universal-Messenger-Newsletter`` together
+    with status code 200: another page answered, for example a login or
+    maintenance page, or a proxy or firewall in front of TYPO3 removes this
+    header, or it removes the unknown query parameter
+    ``tx_universalmessenger_request`` from the request, so that TYPO3 adds
+    no header. Allow the header and the parameter there.
+-   ``the exception handler for content objects is still on``: TYPO3 uses
+    cached TypoScript from before an update of this extension. Clear ALL
+    caches, with :guilabel:`Flush all caches` in the backend or with
+    ``vendor/bin/typo3 cache:flush``. The group ``system`` is not enough. If
+    the message comes back, another extension sets
+    ``config.contentObjectExceptionHandler`` for the page types of the
+    newsletter. The log contains the value.
+
+A content element with its own TypoScript setting ``exceptionHandler = 1``
+is an exception: TYPO3 then puts an error text in place of the element.
+Remove this setting from elements that you use in a newsletter.

@@ -30,6 +30,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
+use Throwable;
 use TYPO3\CMS\Backend\Domain\Repository\Localization\LocalizationRepository;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
@@ -71,6 +72,14 @@ class UniversalMessengerController extends AbstractBaseController implements Log
      * @var string
      */
     private const NEWSLETTER_SEND_TYPE_LIVE = 'LIVE';
+
+    /**
+     * The label has a file of its own: it asks to clear all caches after an update, and until
+     * then TYPO3 can use cached labels that do not hold a new entry of locallang.xlf.
+     *
+     * @var string
+     */
+    private const LABEL_NOT_SENT = 'LLL:EXT:universal_messenger/Resources/Private/Language/locallang_delivery.xlf:notSent';
 
     /**
      * @var SiteFinder
@@ -446,17 +455,30 @@ class UniversalMessengerController extends AbstractBaseController implements Log
             }
 
             $site                = $this->siteFinder->getSiteByPageId($this->pageId);
-            $newsletterContent   = $this->newsletterRenderService->renderNewsletterPage($newsletterUrl);
             $newsletterType      = strtoupper($send);
-            $newsletterChannelId = $newsletterChannel->getChannelId();
-
-            if ($newsletterType === self::NEWSLETTER_SEND_TYPE_TEST) {
-                $newsletterChannelId .= $this->configuration->getExtensionSetting('newsletter/testChannelSuffix') ?? '';
-            } else {
-                $newsletterChannelId .= $this->configuration->getExtensionSetting('newsletter/liveChannelSuffix') ?? '';
-            }
+            $newsletterChannelId = $this->getSuffixedChannelId($newsletterChannel, $newsletterType);
         } catch (Exception) {
             return $this->forwardFlashMessage('error.noSiteConfiguration');
+        }
+
+        // Without a proof that the answer is the newsletter of this page, this throws. Neither
+        // the test nor the live channel gets anything then.
+        try {
+            $newsletterContent = $this->newsletterRenderService->renderNewsletterForDelivery(
+                $newsletterUrl,
+                $this->pageId,
+                $this->currentSelectedLanguage,
+            );
+        } catch (Throwable $exception) {
+            $this->logger?->error(
+                $exception->getMessage(),
+                [
+                    'exception' => $exception,
+                    'pageId'    => $this->pageId,
+                ],
+            );
+
+            return $this->forwardFlashMessage(self::LABEL_NOT_SENT);
         }
 
         try {
@@ -528,6 +550,23 @@ class UniversalMessengerController extends AbstractBaseController implements Log
         }
 
         return new ForwardResponse('index');
+    }
+
+    /**
+     * Returns the ID of the test or the live channel.
+     *
+     * @param NewsletterChannel $newsletterChannel
+     * @param string            $newsletterType
+     *
+     * @return string
+     */
+    private function getSuffixedChannelId(NewsletterChannel $newsletterChannel, string $newsletterType): string
+    {
+        $suffix = ($newsletterType === self::NEWSLETTER_SEND_TYPE_TEST)
+            ? $this->configuration->getExtensionSetting('newsletter/testChannelSuffix')
+            : $this->configuration->getExtensionSetting('newsletter/liveChannelSuffix');
+
+        return $newsletterChannel->getChannelId() . ($suffix ?? '');
     }
 
     /**

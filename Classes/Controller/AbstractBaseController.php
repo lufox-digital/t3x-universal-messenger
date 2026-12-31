@@ -440,7 +440,7 @@ abstract class AbstractBaseController extends ActionController
     /**
      * Returns the translated language label for the given identifier.
      *
-     * @param string                       $key
+     * @param string                       $key          The key in $languageFile, or a whole "LLL:" reference
      * @param array<int|float|string>|null $arguments
      * @param string                       $languageFile
      *
@@ -452,7 +452,7 @@ abstract class AbstractBaseController extends ActionController
         string $languageFile = 'LLL:EXT:universal_messenger/Resources/Private/Language/locallang.xlf',
     ): string {
         return LocalizationUtility::translate(
-            $languageFile . ':' . $key,
+            str_starts_with($key, 'LLL:') ? $key : $languageFile . ':' . $key,
             null,
             $arguments,
         ) ?? LocalizationUtility::translate(

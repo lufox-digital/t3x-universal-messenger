@@ -19,6 +19,7 @@ use Netresearch\UniversalMessenger\Service\NewsletterRenderService;
 use Netresearch\UniversalMessenger\Tests\Unit\TrustedServerRequestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Routing\RouterInterface;
@@ -54,6 +55,12 @@ final class NewsletterRenderServiceViewSettingsTest extends UnitTestCase
     private const TEMPLATE_PATH_AND_FILENAME = 'EXT:universal_messenger/Resources/Private/Templates/Container.html';
 
     private ?ViewFactoryData $viewFactoryData = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = 'unit-test-encryption-key-not-secret';
+    }
 
     #[Test]
     public function passesViewSettingsOfTheWrongKindAsNotConfigured(): void
@@ -122,7 +129,9 @@ final class NewsletterRenderServiceViewSettingsTest extends UnitTestCase
         $requestFactoryStub = self::createStub(RequestFactory::class);
         $requestFactoryStub
             ->method('request')
-            ->willReturn($this->createNewsletterContentResponse());
+            ->willReturnCallback(
+                fn (string $url): ResponseInterface => $this->createProvenContentResponse($url, 42),
+            );
 
         $viewStub = self::createStub(ViewInterface::class);
         $viewStub
