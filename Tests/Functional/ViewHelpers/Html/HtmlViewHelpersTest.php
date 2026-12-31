@@ -155,6 +155,7 @@ final class HtmlViewHelpersTest extends FunctionalTestCase
             'middle of three columns'                  => [['number' => 2, 'totalNumber' => 3], 'columns small-12 large-4'],
             'last of four columns'                     => [['number' => 4, 'totalNumber' => 4], 'columns small-12 large-3 last'],
             'a computed count of zero columns'         => [['totalNumber' => 0], 'columns small-12 large-12 first last'],
+            'a computed position and count of zero'    => [['number' => 0, 'totalNumber' => 0], 'columns small-12 large-12 first last'],
         ];
     }
 
