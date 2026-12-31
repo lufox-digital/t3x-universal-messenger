@@ -14,11 +14,14 @@ declare(strict_types=1);
 
 namespace Netresearch\UniversalMessenger\Controller;
 
+use Netresearch\UniversalMessenger\Constants;
 use Netresearch\UniversalMessenger\Service\NewsletterPreviewToken;
 use Netresearch\UniversalMessenger\Service\NewsletterRenderService;
+use Netresearch\UniversalMessenger\Utility\NewsletterProofUtility;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
+use Throwable;
 use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
@@ -122,9 +125,28 @@ class NewsletterPreviewController extends ActionController implements LoggerAwar
                 503,
                 'Newsletter template not configured',
             );
+        } catch (Throwable $exception) {
+            $this->logger?->error(
+                $exception->getMessage(),
+                [
+                    'exception' => $exception,
+                    'pageId'    => $pageId,
+                ],
+            );
+
+            return $this->htmlResponse(
+                LocalizationUtility::translate(
+                    'LLL:EXT:universal_messenger/Resources/Private/Language/locallang.xlf:error.previewFailed',
+                ) ?? '',
+            )->withStatus(503, 'Newsletter not rendered');
         }
 
-        return $this->htmlResponse($content);
+        return NewsletterProofUtility::addTo(
+            $this->htmlResponse($content),
+            $this->request,
+            Constants::NEWSLETTER_PREVIEW_TYPENUM,
+            $pageId,
+        );
     }
 
     /**

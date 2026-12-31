@@ -14,13 +14,18 @@ declare(strict_types=1);
 
 namespace Netresearch\UniversalMessenger\Service;
 
+use Exception;
 use Netresearch\UniversalMessenger\Configuration;
+use Netresearch\UniversalMessenger\Constants;
+use Netresearch\UniversalMessenger\Utility\NewsletterProofUtility;
 use Netresearch\UniversalMessenger\Utility\UriUtility;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
 use RuntimeException;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\RequestFactory;
+use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\SingletonInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
@@ -28,6 +33,9 @@ use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\View\ViewFactoryData;
 use TYPO3\CMS\Core\View\ViewFactoryInterface;
 use TYPO3\CMS\Core\View\ViewInterface;
+
+use function sprintf;
+use function strlen;
 
 /**
  * NewsletterRenderService.
@@ -157,10 +165,34 @@ class NewsletterRenderService implements SingletonInterface
      * @param string $url
      *
      * @return string
+     *
+     * @deprecated since 3.1.2, will be removed in 4.0. Use renderNewsletterForDelivery(): this
+     *             method cannot check whether the answer is the newsletter.
      */
     public function renderNewsletterPage(string $url): string
     {
         $content = $this->getContentFromUrl($url);
+
+        return $this->clearUpContent($content);
+    }
+
+    /**
+     * Renders the newsletter, ready to send using UM.
+     *
+     * Returns content only when the answer proves that it is the newsletter of the given page
+     * in the given language (NewsletterProofUtility).
+     *
+     * @param string $url        The URL of the preview page
+     * @param int    $pageId     The UID of the newsletter page
+     * @param int    $languageId The UID of the language
+     *
+     * @return string
+     *
+     * @throws RuntimeException
+     */
+    public function renderNewsletterForDelivery(string $url, int $pageId, int $languageId): string
+    {
+        $content = $this->getProvenContentFromUrl($url, Constants::NEWSLETTER_PREVIEW_TYPENUM, $pageId, $languageId);
 
         return $this->clearUpContent($content);
     }
@@ -312,7 +344,7 @@ class NewsletterRenderService implements SingletonInterface
             throw new RuntimeException('Preview URL is invalid: ' . $url);
         }
 
-        return $this->getContentFromUrl($url);
+        return $this->getProvenContentFromUrl($url, self::VIEW_TYPE_NUMBER, $pageId, $languageId);
     }
 
     /**
@@ -363,5 +395,95 @@ class NewsletterRenderService implements SingletonInterface
         return $response
             ->getBody()
             ->getContents();
+    }
+
+    /**
+     * Requests a page like getContentFromUrl(), and returns the content only when the answer
+     * proves that it is the rendered page. The exception describes the answer without its
+     * content.
+     *
+     * @param string $url
+     * @param int    $pageType
+     * @param int    $pageId
+     * @param int    $languageId
+     *
+     * @return string
+     *
+     * @throws RuntimeException
+     */
+    private function getProvenContentFromUrl(string $url, int $pageType, int $pageId, int $languageId): string
+    {
+        $requestId = NewsletterProofUtility::createRequestId();
+        $response  = $this->sendRequest(
+            $url . (str_contains($url, '?') ? '&' : '?') . NewsletterProofUtility::QUERY_PARAMETER . '=' . $requestId,
+            'GET',
+            [
+                'allow_redirects' => false,
+                'http_errors'     => false,
+                'headers'         => [
+                    'Cache-Control' => 'no-cache',
+                    'User-Agent'    => 'TYPO3',
+                ],
+            ],
+        );
+
+        $content  = (string) $response->getBody();
+        $hasProof = NewsletterProofUtility::isIn($response, $pageType, $pageId, $languageId, $requestId);
+
+        if (($response->getStatusCode() !== 200) || !$hasProof) {
+            throw $this->createFetchException(
+                $url,
+                sprintf(
+                    'status code %d, content type "%s", %d bytes, %s response header %s',
+                    $response->getStatusCode(),
+                    $response->getHeaderLine('Content-Type'),
+                    strlen($content),
+                    $hasProof ? 'valid' : 'no valid',
+                    NewsletterProofUtility::HEADER,
+                ),
+            );
+        }
+
+        return $content;
+    }
+
+    /**
+     * Sends a request with the HTTP client.
+     *
+     * An exception of the client names the whole URL and holds the request. The query of the
+     * URL must not get into a log, so an exception without both replaces it.
+     *
+     * @param string               $url
+     * @param string               $method
+     * @param array<string, mixed> $options
+     *
+     * @return ResponseInterface
+     *
+     * @throws RuntimeException
+     */
+    private function sendRequest(string $url, string $method, array $options): ResponseInterface
+    {
+        try {
+            return $this->requestFactory->request($url, $method, $options);
+        } catch (Exception $exception) {
+            $code = (int) $exception->getCode();
+
+            throw $this->createFetchException($url, $exception::class . ', code ' . $code, $code);
+        }
+    }
+
+    /**
+     * @param string $url
+     * @param string $reason
+     * @param int    $code
+     *
+     * @return RuntimeException
+     */
+    private function createFetchException(string $url, string $reason, int $code = 0): RuntimeException
+    {
+        return new RuntimeException(
+            sprintf('Failed to load %s: %s', UriUtility::withoutQuery(new Uri($url)), $reason),
+            $code,
+        );
     }
 }

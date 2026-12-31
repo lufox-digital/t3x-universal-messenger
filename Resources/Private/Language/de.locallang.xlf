@@ -91,6 +91,12 @@
             <trans-unit id="error.missingNewsletterTemplateConfiguration">
                 <target>Für diese Site ist keine Newsletter-Vorlage konfiguriert. Bitte weisen Sie der Site das Site-Set „Universal Messenger“ zu (oder binden Sie die statische TypoScript-Vorlage „Example Newsletter Template“ ein).</target>
             </trans-unit>
+            <trans-unit id="error.notSent">
+                <target>Der Newsletter wurde NICHT versendet: Die Newsletter-Seite konnte nicht vollständig gerendert werden, oder ihre Antwort hat nicht belegt, dass sie der Newsletter ist. Die Ursache steht im TYPO3-Log. Steht dort, dass der Antwort-Header X-Universal-Messenger-Newsletter fehlt oder ungültig ist („no valid response header“), hat eine andere Seite geantwortet, oder ein Proxy oder eine Firewall vor TYPO3 entfernt diesen Header.</target>
+            </trans-unit>
+            <trans-unit id="error.previewFailed">
+                <target>Die Newsletter-Seite konnte nicht gerendert werden. Deshalb gibt es keine Vorschau, und ein Versand würde nichts verschicken. Die Ursache steht im TYPO3-Log.</target>
+            </trans-unit>
             <trans-unit id="error.previewExpired">
                 <target>Diese Vorschau ist abgelaufen. Öffnen Sie die Seite im Modul „Universal Messenger“ erneut, um eine neue Vorschau zu erhalten.</target>
             </trans-unit>

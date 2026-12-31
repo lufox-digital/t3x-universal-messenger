@@ -1,0 +1,1 @@
+- `NewsletterRenderService::renderNewsletterPage()` is deprecated and will be removed in 4.0. It cannot check whether the answer is the newsletter. Use `renderNewsletterForDelivery()`.

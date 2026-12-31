@@ -18,9 +18,13 @@ use Netresearch\UniversalMessenger\Controller\NewsletterPreviewController;
 use Netresearch\UniversalMessenger\Service\NewsletterRenderService;
 use Netresearch\UniversalMessenger\Tests\Acceptance\Controller\TestableNewsletterPreviewController;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
+use Throwable;
+use TypeError;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use TYPO3Fluid\Fluid\View\Exception\InvalidTemplateResourceException;
 
@@ -120,6 +124,51 @@ final class NewsletterPreviewControllerTest extends FunctionalTestCase
         $response = $subject->previewAction(10, TestableNewsletterPreviewController::tokenFor(10));
 
         $this->assertMissingTemplateResponse($response);
+    }
+
+    /**
+     * Every other failure answers with a status of its own too, and not only in the
+     * development context: in production TYPO3 replaces an exception that leaves the action
+     * by an error text with status 200, which createAction() would have to take for the
+     * newsletter. The cause goes to the log, the editor gets a sentence without it.
+     */
+    #[Test]
+    #[DataProvider('failures')]
+    public function respondsWithANonSuccessStatusForEveryOtherFailure(Throwable $failure): void
+    {
+        $renderServiceStub = self::createStub(NewsletterRenderService::class);
+        $renderServiceStub
+            ->method('renderNewsletterPreviewPage')
+            ->willThrowException($failure);
+
+        $loggerMock = $this->createMock(LoggerInterface::class);
+        $loggerMock
+            ->expects($this->once())
+            ->method('error')
+            ->with($failure->getMessage(), ['exception' => $failure, 'pageId' => 10]);
+
+        $subject = TestableNewsletterPreviewController::createReady($renderServiceStub);
+        $subject->setLogger($loggerMock);
+
+        $response = $subject->previewAction(10, TestableNewsletterPreviewController::tokenFor(10));
+
+        self::assertSame(503, $response->getStatusCode());
+        self::assertSame(
+            'The newsletter page could not be rendered, so there is no preview, and a delivery would send nothing.'
+            . ' The TYPO3 log names the cause.',
+            (string) $response->getBody(),
+        );
+    }
+
+    /**
+     * @return array<string, array{Throwable}>
+     */
+    public static function failures(): array
+    {
+        return [
+            'exception' => [new RuntimeException('Failed to load: status code 404')],
+            'error'     => [new TypeError('Wrong type')],
+        ];
     }
 
     /**

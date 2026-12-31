@@ -33,5 +33,10 @@ services:
             - name: event.listener
               event: TYPO3\CMS\Backend\View\Event\PageContentPreviewRenderingEvent
 
+    Netresearch\UniversalMessenger\Frontend\EventListener\FailOnBrokenNewsletterContentEventListener:
+        tags:
+            - name: event.listener
+              event: TYPO3\CMS\Frontend\Event\ModifyTypoScriptConfigEvent
+
     Netresearch\UniversalMessenger\Controller\UniversalMessengerController:
         tags: [ 'backend.controller' ]

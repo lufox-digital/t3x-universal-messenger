@@ -13,6 +13,7 @@
 declare(strict_types=1);
 
 use Netresearch\UniversalMessenger\Controller\NewsletterPreviewController;
+use Netresearch\UniversalMessenger\Utility\NewsletterProofUtility;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Extbase\Utility\ExtensionUtility;
 
@@ -60,6 +61,7 @@ call_user_func(static function (): void {
     // Ignore the following parameters in cHash calculation
     $typo3ConfVars['FE']['cacheHash']['excludedParameters'][] = 'tx_universalmessenger_newsletterpreview[pageId]';
     $typo3ConfVars['FE']['cacheHash']['excludedParameters'][] = 'tx_universalmessenger_newsletterpreview[token]';
+    $typo3ConfVars['FE']['cacheHash']['excludedParameters'][] = NewsletterProofUtility::QUERY_PARAMETER;
     $typo3ConfVars['FE']['cacheHash']['excludedParameters'][] = 'type';
     $typo3ConfVars['FE']['cacheHash']['excludedParameters'][] = 'preview';
 

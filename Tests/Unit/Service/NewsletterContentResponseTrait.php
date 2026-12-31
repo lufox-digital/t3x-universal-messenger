@@ -14,7 +14,11 @@ declare(strict_types=1);
 
 namespace Netresearch\UniversalMessenger\Tests\Unit\Service;
 
+use Netresearch\UniversalMessenger\Service\NewsletterRenderService;
+use Netresearch\UniversalMessenger\Utility\NewsletterProofUtility;
+use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Http\Response;
+use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Stream;
 
 /**
@@ -47,6 +51,22 @@ trait NewsletterContentResponseTrait
         return new Response(
             $body,
             200,
+        );
+    }
+
+    /**
+     * The same response with the proof for the request to this URL, as NewsletterProofMiddleware
+     * adds it to the contents of a newsletter page. Needs the encryption key.
+     */
+    private function createProvenContentResponse(string $url, int $pageId): ResponseInterface
+    {
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $queryParams);
+
+        return NewsletterProofUtility::addTo(
+            $this->createNewsletterContentResponse(),
+            (new ServerRequest($url))->withQueryParams($queryParams),
+            NewsletterRenderService::VIEW_TYPE_NUMBER,
+            $pageId,
         );
     }
 }

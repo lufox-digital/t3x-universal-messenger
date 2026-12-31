@@ -91,6 +91,12 @@
             <trans-unit id="error.missingNewsletterTemplateConfiguration">
                 <source>Newsletter template is not configured for this site. Please assign the "Universal Messenger" site set to this site (or include the "Example Newsletter Template" static TypoScript template).</source>
             </trans-unit>
+            <trans-unit id="error.notSent">
+                <source>The newsletter was NOT sent: the newsletter page could not be rendered completely, or its answer did not prove that it is the newsletter. The TYPO3 log names the cause. If the log says that there is no valid response header X-Universal-Messenger-Newsletter, another page answered, or a proxy or firewall in front of TYPO3 removes this header.</source>
+            </trans-unit>
+            <trans-unit id="error.previewFailed">
+                <source>The newsletter page could not be rendered, so there is no preview, and a delivery would send nothing. The TYPO3 log names the cause.</source>
+            </trans-unit>
             <trans-unit id="error.previewExpired">
                 <source>This preview has expired. Open the page again in the Universal Messenger module to get a new preview.</source>
             </trans-unit>

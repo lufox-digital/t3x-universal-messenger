@@ -30,6 +30,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
+use Throwable;
 use TYPO3\CMS\Backend\Domain\Repository\Localization\LocalizationRepository;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
@@ -446,7 +447,6 @@ class UniversalMessengerController extends AbstractBaseController implements Log
             }
 
             $site                = $this->siteFinder->getSiteByPageId($this->pageId);
-            $newsletterContent   = $this->newsletterRenderService->renderNewsletterPage($newsletterUrl);
             $newsletterType      = strtoupper($send);
             $newsletterChannelId = $newsletterChannel->getChannelId();
 
@@ -457,6 +457,26 @@ class UniversalMessengerController extends AbstractBaseController implements Log
             }
         } catch (Exception) {
             return $this->forwardFlashMessage('error.noSiteConfiguration');
+        }
+
+        // Without a proof that the answer is the newsletter of this page, this throws. Neither
+        // the test nor the live channel gets anything then.
+        try {
+            $newsletterContent = $this->newsletterRenderService->renderNewsletterForDelivery(
+                $newsletterUrl,
+                $this->pageId,
+                $this->currentSelectedLanguage,
+            );
+        } catch (Throwable $exception) {
+            $this->logger?->error(
+                $exception->getMessage(),
+                [
+                    'exception' => $exception,
+                    'pageId'    => $this->pageId,
+                ],
+            );
+
+            return $this->forwardFlashMessage('error.notSent');
         }
 
         try {
