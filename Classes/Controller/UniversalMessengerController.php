@@ -74,6 +74,14 @@ class UniversalMessengerController extends AbstractBaseController implements Log
     private const NEWSLETTER_SEND_TYPE_LIVE = 'LIVE';
 
     /**
+     * The label has a file of its own: it asks to clear all caches after an update, and until
+     * then TYPO3 can use cached labels that do not hold a new entry of locallang.xlf.
+     *
+     * @var string
+     */
+    private const LABEL_NOT_SENT = 'LLL:EXT:universal_messenger/Resources/Private/Language/locallang_delivery.xlf:notSent';
+
+    /**
      * @var SiteFinder
      */
     private readonly SiteFinder $siteFinder;
@@ -476,7 +484,7 @@ class UniversalMessengerController extends AbstractBaseController implements Log
                 ],
             );
 
-            return $this->forwardFlashMessage('error.notSent');
+            return $this->forwardFlashMessage(self::LABEL_NOT_SENT);
         }
 
         try {

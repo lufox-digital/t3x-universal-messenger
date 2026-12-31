@@ -26,7 +26,12 @@ use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Log\Logger;
+use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
+use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 /**
@@ -51,11 +56,22 @@ final class NewsletterProofUtilityTest extends UnitTestCase
 
     /**
      * The answer to a request for page 10, page type 1, in language 2.
+     *
+     * @param array<string, mixed>|null $config the TypoScript below "config.", NULL when TYPO3 has not read it
      */
-    private function answer(mixed $requestId = self::REQUEST_ID): ResponseInterface
-    {
+    private function answer(
+        mixed $requestId = self::REQUEST_ID,
+        ?array $config = ['contentObjectExceptionHandler' => '0'],
+    ): ResponseInterface {
+        $typoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+
+        if ($config !== null) {
+            $typoScript->setConfigArray($config);
+        }
+
         $serverRequest = (new ServerRequest('https://example.com/newsletter'))
             ->withQueryParams([NewsletterProofUtility::QUERY_PARAMETER => $requestId])
+            ->withAttribute('frontend.typoscript', $typoScript)
             ->withAttribute('language', new SiteLanguage(2, 'de_DE.UTF-8', new Uri('/de/'), []));
 
         return NewsletterProofUtility::addTo(new Response(), $serverRequest, 1, 10);
@@ -127,6 +143,41 @@ final class NewsletterProofUtilityTest extends UnitTestCase
     public function signsNothingButARequestId(mixed $value): void
     {
         self::assertFalse($this->answer($value)->hasHeader(NewsletterProofUtility::HEADER));
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>|null, string}>
+     */
+    public static function configurationsWithAnExceptionHandler(): array
+    {
+        return [
+            'not read'                       => [null, 'not set'],
+            'not set'                        => [[], 'not set'],
+            'switched on'                    => [['contentObjectExceptionHandler' => '1'], '"1"'],
+            'handler of another extension'   => [['contentObjectExceptionHandler' => 'Vendor\\Tracking\\Handler'], '"Vendor\\Tracking\\Handler"'],
+            'options of the handler, no "0"' => [['contentObjectExceptionHandler.' => ['errorMessage' => 'Oops']], 'not set'],
+        ];
+    }
+
+    /**
+     * The log names the value that is in the way, and what to do.
+     *
+     * @param array<string, mixed>|null $config
+     */
+    #[Test]
+    #[DataProvider('configurationsWithAnExceptionHandler')]
+    public function givesNoProofWhileAnErrorTextCanReplaceAContentElement(?array $config, string $loggedValue): void
+    {
+        $logger = $this->createMock(Logger::class);
+        $logger
+            ->expects($this->once())
+            ->method('error')
+            ->with(self::stringContains('Clear ALL caches'), ['pageId' => 10, 'pageType' => 1, 'exceptionHandler' => $loggedValue]);
+        $logManager = self::createStub(LogManager::class);
+        $logManager->method('getLogger')->willReturn($logger);
+        GeneralUtility::setSingletonInstance(LogManager::class, $logManager);
+
+        self::assertFalse($this->answer(config: $config)->hasHeader(NewsletterProofUtility::HEADER));
     }
 
     #[Test]

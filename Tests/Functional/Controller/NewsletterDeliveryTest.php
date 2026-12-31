@@ -20,6 +20,7 @@ use Netresearch\UniversalMessenger\Constants;
 use Netresearch\UniversalMessenger\Controller\NewsletterPreviewController;
 use Netresearch\UniversalMessenger\Controller\UniversalMessengerController;
 use Netresearch\UniversalMessenger\Frontend\EventListener\FailOnBrokenNewsletterContentEventListener;
+use Netresearch\UniversalMessenger\Frontend\EventListener\SeparateNewsletterPageCacheEventListener;
 use Netresearch\UniversalMessenger\Middleware\NewsletterProofMiddleware;
 use Netresearch\UniversalMessenger\Repository\EventFileRepository;
 use Netresearch\UniversalMessenger\Repository\NewsletterRepository;
@@ -28,6 +29,7 @@ use Netresearch\UniversalMessenger\Utility\NewsletterProofUtility;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface as SymfonyContainerInterface;
@@ -47,9 +49,11 @@ use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Http\Request;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Core\Bootstrap;
+use TYPO3\CMS\Frontend\Event\BeforePageCacheIdentifierIsHashedEvent;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -72,6 +76,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 #[CoversClass(NewsletterProofUtility::class)]
 #[CoversClass(NewsletterProofMiddleware::class)]
 #[CoversClass(FailOnBrokenNewsletterContentEventListener::class)]
+#[CoversClass(SeparateNewsletterPageCacheEventListener::class)]
 final class NewsletterDeliveryTest extends FunctionalTestCase
 {
     /**
@@ -351,6 +356,99 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
     }
 
     /**
+     * @return iterable<string, array{string, string, string}> the request, the channel, the TypoScript of the site
+     */
+    public static function typoScriptStoredBeforeAnUpdate(): iterable
+    {
+        foreach ([self::INNER, self::OUTER] as $request) {
+            foreach (['test', 'live'] as $send) {
+                yield $request . ' request, ' . $send => [$request, $send, ''];
+            }
+
+            yield $request . ' request, handler switched on by the site' => [$request, 'live', 'config.contentObjectExceptionHandler = 1'];
+            yield $request . ' request, handler of the site' => [$request, 'live', 'config.contentObjectExceptionHandler = ' . SiteExceptionHandler::class];
+        }
+    }
+
+    /**
+     * TYPO3 asks the listener only when it reads the TypoScript anew. Until then it can put an
+     * error text in place of an element, so nothing is sent. One flush of all caches is enough,
+     * also for a site with a handler of its own, and the first sending works without a preview.
+     */
+    #[Test]
+    #[DataProvider('typoScriptStoredBeforeAnUpdate')]
+    public function sendsNothingUntilTheTypoScriptStoredBeforeAnUpdateIsFlushed(string $request, string $send, string $typoScript): void
+    {
+        $this->createTypoScript($typoScript);
+        $this->storeTypoScriptAsBeforeAnUpdate($request);
+
+        $html = $this->send($send);
+        $this->assertNothingIsSent($html);
+        self::assertStringContainsString('clear ALL caches', $html);
+
+        $this->get(CacheManager::class)->flushCaches();
+        $this->send($send);
+
+        self::assertSame(1, $this->sentMails);
+        self::assertStringContainsString('Camino opens on Monday', $this->sentHtml);
+    }
+
+    /**
+     * Some versions of TYPO3 store a page with the error text. The two page types of a
+     * newsletter do not use a page that was stored without the own part of the identifier.
+     */
+    #[Test]
+    public function onlyTheNewsletterPagesHaveAnOwnPartInTheIdentifierOfThePageCache(): void
+    {
+        $identifierParametersOf = function (int $pageType): array {
+            $serverRequest = (new ServerRequest('https://example.org/newsletter'))
+                ->withAttribute('routing', new PageArguments(self::NEWSLETTER_PAGE_ID, (string) $pageType, []));
+
+            $event = $this->get(EventDispatcherInterface::class)->dispatch(
+                new BeforePageCacheIdentifierIsHashedEvent($serverRequest, ['id' => self::NEWSLETTER_PAGE_ID]),
+            );
+            self::assertInstanceOf(BeforePageCacheIdentifierIsHashedEvent::class, $event);
+
+            return $event->getPageCacheIdentifierParameters();
+        };
+
+        $newsletter = ['id' => self::NEWSLETTER_PAGE_ID, 'tx_universalmessenger' => 'fails-as-a-whole'];
+
+        self::assertSame($newsletter, $identifierParametersOf(NewsletterRenderService::VIEW_TYPE_NUMBER));
+        self::assertSame($newsletter, $identifierParametersOf(Constants::NEWSLETTER_PREVIEW_TYPENUM));
+        self::assertSame(['id' => self::NEWSLETTER_PAGE_ID], $identifierParametersOf(0));
+    }
+
+    #[Test]
+    public function doesNotStoreANewsletterPageThatCannotBeRendered(): void
+    {
+        $this->createTypoScript('tt_content.text = USER' . "\n" . 'tt_content.text.userFunc = ' . BrokenContentElement::class . '->render');
+
+        self::assertSame(500, $this->requestFrontend(new Request($this->newsletterContentUrl(), 'GET'))->getStatusCode());
+        self::assertSame(0, $this->getConnectionPool()->getConnectionForTable('cache_pages')->count('*', 'cache_pages', []));
+
+        $this->createTypoScript('');
+        $this->get(CacheManager::class)->flushCaches();
+
+        self::assertSame(200, $this->requestFrontend(new Request($this->newsletterContentUrl(), 'GET'))->getStatusCode());
+        self::assertSame(1, $this->getConnectionPool()->getConnectionForTable('cache_pages')->count('*', 'cache_pages', []));
+    }
+
+    /**
+     * With cached TypoScript from before an update a page can hold an error text. It is not
+     * stored, so it is not used either when only the TypoScript is read anew later.
+     */
+    #[Test]
+    public function doesNotStoreANewsletterPageWhileAnErrorTextCanReplaceAnElement(): void
+    {
+        $this->storeTypoScriptAsBeforeAnUpdate(self::INNER);
+        $this->get(CacheManager::class)->getCache('pages')->flush();
+
+        self::assertSame(200, $this->requestFrontend(new Request($this->newsletterContentUrl(), 'GET'))->getStatusCode());
+        self::assertSame(0, $this->getConnectionPool()->getConnectionForTable('cache_pages')->count('*', 'cache_pages', []));
+    }
+
+    /**
      * The website itself keeps the exception handler of TYPO3.
      */
     #[Test]
@@ -417,6 +515,40 @@ final class NewsletterDeliveryTest extends FunctionalTestCase
         ]);
 
         $this->assertNothingIsSent($this->send('test', 1));
+    }
+
+    /**
+     * Stores the TypoScript of one page type without the setting of the listener, as a version
+     * without the listener stored it. The other key has the same length, so the file stays valid.
+     */
+    private function storeTypoScriptAsBeforeAnUpdate(string $request): void
+    {
+        $this->requestFrontend(new Request(
+            $request === self::INNER
+                ? $this->newsletterContentUrl()
+                : 'https://example.org/newsletter?type=' . Constants::NEWSLETTER_PREVIEW_TYPENUM,
+            'GET',
+        ));
+
+        $changedFiles = 0;
+        $files        = glob(Environment::getVarPath() . '/cache/code/typoscript/*.php');
+        self::assertIsArray($files);
+
+        foreach ($files as $file) {
+            $stored  = (string) file_get_contents($file);
+            $changed = str_replace(
+                's:29:"contentObjectExceptionHandler";s:1:"0";',
+                's:29:"unknownObjectExceptionHandler";s:1:"0";',
+                $stored,
+            );
+
+            if ($changed !== $stored) {
+                file_put_contents($file, $changed);
+                ++$changedFiles;
+            }
+        }
+
+        self::assertSame(1, $changedFiles);
     }
 
     private function newsletterContentUrl(): string

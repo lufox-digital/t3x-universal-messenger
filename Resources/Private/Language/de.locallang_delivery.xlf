@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!--
+    SPDX-FileCopyrightText: Lufox Digital GmbH
+    SPDX-License-Identifier: LicenseRef-Netresearch-Restricted-Use
+-->
+<xliff version="1.0">
+    <file target-language="de" datatype="plaintext" original="messages">
+        <header/>
+        <body>
+            <trans-unit id="notSent">
+                <target>Der Newsletter wurde NICHT versendet: Die Newsletter-Seite konnte nicht vollständig gerendert werden, oder ihre Antwort hat nicht belegt, dass sie der Newsletter ist. Die Ursache steht im TYPO3-Log. Leeren Sie nach einem Update dieser Extension ALLE Caches („Flush all caches“ im Backend oder „vendor/bin/typo3 cache:flush“), nicht nur die Gruppe „system“. Steht im Log, dass der Antwort-Header X-Universal-Messenger-Newsletter fehlt oder ungültig ist („no valid response header“), hat eine andere Seite geantwortet, oder ein Proxy oder eine Firewall vor TYPO3 entfernt diesen Header.</target>
+            </trans-unit>
+            <trans-unit id="previewFailed">
+                <target>Die Newsletter-Seite konnte nicht gerendert werden. Deshalb gibt es keine Vorschau, und ein Versand würde nichts verschicken. Die Ursache steht im TYPO3-Log.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

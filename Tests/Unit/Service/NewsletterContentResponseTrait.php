@@ -20,6 +20,8 @@ use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Stream;
+use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
+use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 
 /**
  * NewsletterContentResponseTrait.
@@ -62,9 +64,14 @@ trait NewsletterContentResponseTrait
     {
         parse_str((string) parse_url($url, PHP_URL_QUERY), $queryParams);
 
+        $typoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $typoScript->setConfigArray(['contentObjectExceptionHandler' => '0']);
+
         return NewsletterProofUtility::addTo(
             $this->createNewsletterContentResponse(),
-            (new ServerRequest($url))->withQueryParams($queryParams),
+            (new ServerRequest($url))
+                ->withQueryParams($queryParams)
+                ->withAttribute('frontend.typoscript', $typoScript),
             NewsletterRenderService::VIEW_TYPE_NUMBER,
             $pageId,
         );

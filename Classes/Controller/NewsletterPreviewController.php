@@ -136,7 +136,7 @@ class NewsletterPreviewController extends ActionController implements LoggerAwar
 
             return $this->htmlResponse(
                 LocalizationUtility::translate(
-                    'LLL:EXT:universal_messenger/Resources/Private/Language/locallang.xlf:error.previewFailed',
+                    'LLL:EXT:universal_messenger/Resources/Private/Language/locallang_delivery.xlf:previewFailed',
                 ) ?? '',
             )->withStatus(503, 'Newsletter not rendered');
         }

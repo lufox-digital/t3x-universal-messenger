@@ -83,6 +83,13 @@ names the cause:
     header, or it removes the unknown query parameter
     ``tx_universalmessenger_request`` from the request, so that TYPO3 adds
     no header. Allow the header and the parameter there.
+-   ``the exception handler for content objects is still on``: TYPO3 uses
+    cached TypoScript from before an update of this extension. Clear ALL
+    caches, with :guilabel:`Flush all caches` in the backend or with
+    ``vendor/bin/typo3 cache:flush``. The group ``system`` is not enough. If
+    the message comes back, another extension sets
+    ``config.contentObjectExceptionHandler`` for the page types of the
+    newsletter. The log contains the value.
 
 A content element with its own TypoScript setting ``exceptionHandler = 1``
 is an exception: TYPO3 then puts an error text in place of the element.

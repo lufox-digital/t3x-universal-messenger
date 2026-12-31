@@ -487,7 +487,7 @@ final class UniversalMessengerControllerTest extends UnitTestCase
         $subject->createAction($this->createNewsletterChannelStub(self::CONFIGURED_CHANNEL_UID));
 
         self::assertSame(
-            ['error.notSent'],
+            ['LLL:EXT:universal_messenger/Resources/Private/Language/locallang_delivery.xlf:notSent'],
             $subject->forwardedFlashMessages,
         );
     }

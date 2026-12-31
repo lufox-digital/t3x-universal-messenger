@@ -16,9 +16,12 @@ namespace Netresearch\UniversalMessenger\Utility;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use RuntimeException;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Crypto\HashService;
+use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -78,6 +81,10 @@ final class NewsletterProofUtility
      * Adds the proof for the rendered page in the language of the request, if the request
      * carries an ID as createRequestId() makes it.
      *
+     * A page gets no proof while TYPO3 can put an error text in place of a content element
+     * (FailOnBrokenNewsletterContentEventListener). This is so when the cached TypoScript is
+     * from before an update of this extension, or when another extension sets the handler.
+     *
      * @param ResponseInterface      $response
      * @param ServerRequestInterface $serverRequest
      * @param int                    $pageType
@@ -94,6 +101,23 @@ final class NewsletterProofUtility
         $requestId = $serverRequest->getQueryParams()[self::QUERY_PARAMETER] ?? null;
 
         if (!is_string($requestId) || (preg_match('/^[0-9a-f]{32}$/D', $requestId) !== 1)) {
+            return $response;
+        }
+
+        if (!self::failsAsAWhole($serverRequest)) {
+            $exceptionHandler = self::contentObjectExceptionHandler($serverRequest);
+            GeneralUtility::makeInstance(LogManager::class)->getLogger(self::class)->error(
+                'No proof for newsletter page {pageId}: the exception handler for content objects is still on'
+                . ' for page type {pageType} (config.contentObjectExceptionHandler is {exceptionHandler}).'
+                . ' Clear ALL caches, with "vendor/bin/typo3 cache:flush" or "Flush all caches" in the backend;'
+                . ' the group "system" is not enough. If this message comes back, another extension sets this value.',
+                [
+                    'pageId'           => $pageId,
+                    'pageType'         => $pageType,
+                    'exceptionHandler' => $exceptionHandler === null ? 'not set' : '"' . $exceptionHandler . '"',
+                ],
+            );
+
             return $response;
         }
 
@@ -125,6 +149,41 @@ final class NewsletterProofUtility
             self::proof($pageType, $pageId, $languageId, $requestId),
             $response->getHeaderLine(self::HEADER),
         );
+    }
+
+    /**
+     * Whether a content element that cannot be rendered fails the whole page in this request.
+     *
+     * @param ServerRequestInterface $serverRequest
+     *
+     * @return bool
+     */
+    public static function failsAsAWhole(ServerRequestInterface $serverRequest): bool
+    {
+        return self::contentObjectExceptionHandler($serverRequest) === '0';
+    }
+
+    /**
+     * The value of config.contentObjectExceptionHandler that TYPO3 uses for this request.
+     *
+     * @param ServerRequestInterface $serverRequest
+     *
+     * @return string|null
+     */
+    private static function contentObjectExceptionHandler(ServerRequestInterface $serverRequest): ?string
+    {
+        $typoScript = $serverRequest->getAttribute('frontend.typoscript');
+
+        try {
+            $config = $typoScript instanceof FrontendTypoScript ? $typoScript->getConfigArray() : [];
+        } catch (RuntimeException) {
+            // TYPO3 has not read the configuration for this request.
+            return null;
+        }
+
+        $exceptionHandler = $config['contentObjectExceptionHandler'] ?? null;
+
+        return is_string($exceptionHandler) ? $exceptionHandler : null;
     }
 
     /**
