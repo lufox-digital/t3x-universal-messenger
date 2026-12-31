@@ -26,6 +26,10 @@ use Netresearch\UniversalMessenger\Repository\EventFileRepository;
 use Netresearch\UniversalMessenger\Repository\NewsletterRepository;
 use Netresearch\UniversalMessenger\Service\NewsletterRenderService;
 use Netresearch\UniversalMessenger\Utility\NewsletterProofUtility;
+use Netresearch\UniversalMessenger\ViewHelpers\Html\ColumnViewHelper;
+use Netresearch\UniversalMessenger\ViewHelpers\Html\ContainerViewHelper;
+use Netresearch\UniversalMessenger\ViewHelpers\Html\RowViewHelper;
+use Netresearch\UniversalMessenger\ViewHelpers\Html\SpacerViewHelper;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -66,6 +70,9 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  * A sending makes two requests. The module requests the preview page (outer), and that page
  * requests the contents of the newsletter page (inner).
  *
+ * The view helpers of the mail layout are listed because Fluid asks each of them for its
+ * arguments once per process, and this test is the first one that renders them.
+ *
  * @license LicenseRef-Netresearch-Restricted-Use
  *
  * @see    https://www.lufox.de
@@ -77,6 +84,10 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 #[CoversClass(NewsletterProofMiddleware::class)]
 #[CoversClass(FailOnBrokenNewsletterContentEventListener::class)]
 #[CoversClass(SeparateNewsletterPageCacheEventListener::class)]
+#[CoversClass(ColumnViewHelper::class)]
+#[CoversClass(ContainerViewHelper::class)]
+#[CoversClass(RowViewHelper::class)]
+#[CoversClass(SpacerViewHelper::class)]
 final class NewsletterDeliveryTest extends FunctionalTestCase
 {
     /**
