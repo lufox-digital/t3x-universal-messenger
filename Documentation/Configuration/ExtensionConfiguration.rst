@@ -118,7 +118,8 @@ Expert
     requests the page over HTTP for the preview and for a delivery, and
     stops the request after this time. A delivery waits up to twice as
     long, because it requests the preview page, which in turn requests the
-    newsletter page. ``0`` means no limit.
+    newsletter page. ``0`` means no limit. For these requests this value
+    replaces the general limit ``HTTP/timeout`` of TYPO3.
 
 ..  _configuration-extension-configuration-test-live-channels:
 
