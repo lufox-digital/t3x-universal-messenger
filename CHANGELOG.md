@@ -12,6 +12,20 @@ Releases before the switch keep their original format below.
 
 ## [Unreleased]
 
+## [3.1.2] - 2026-12-31
+
+### Changed
+
+- The link of a newsletter preview works for a limited time, one hour by default. The new setting `newsletter.previewLifetime` holds this time in seconds, from 60 to 2592000 (30 days). A link without an end cannot be configured. An expired preview says how to get a new one. Links that an earlier version created no longer work; open the page again in the module. A planned dispatch is not affected, because Universal Messenger gets the content and not the link.
+
+### Deprecated
+
+- `NewsletterRenderService::renderNewsletterPage()` is deprecated and will be removed in 4.0. It cannot check whether the answer is the newsletter. Use `renderNewsletterForDelivery()`.
+
+### Fixed
+
+- When the newsletter page cannot be rendered, nothing is sent and the module says so. Before, the error text of TYPO3 or another page that answered, such as a login page, could be sent as the newsletter, and the module reported success. This also applies when a single content element fails: TYPO3 put the text "Oops, an error occurred!" in its place. (An element with its own TypoScript setting `exceptionHandler = 1` still shows this text.) The module sends a newsletter only when the answer proves with the response header `X-Universal-Messenger-Newsletter` that it is the requested page. The TYPO3 log names the cause. Clear all caches directly after the update: until then the module can refuse to send and names this reason.
+
 ## [3.1.1] - 2026-12-09
 
 ### Changed
