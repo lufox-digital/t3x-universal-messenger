@@ -96,6 +96,7 @@ configuration section of the extension `universal_messenger`.
 | Enable logging                 | Webservice | 0             | Log all Universal Messenger API requests in a log file.                                                                                                                                                                                |
 | Test newsletter channel suffix | Expert     | _Test         | Enter the suffix for the TEST newsletter channels here.                                                                                                                                                                                |
 | Live newsletter channel suffix | Expert     | _Live         | Enter the suffix for the LIVE newsletter channels here.                                                                                                                                                                                |
+| Render timeout                 | Expert     | (empty)       | The time in seconds that a newsletter page may take to render. A delivery waits up to twice as long. 0 means no limit. Empty means the general limit `HTTP/timeout` of TYPO3 if it is above 0, otherwise 60 seconds.                  |
 
 
 #### Webservice
