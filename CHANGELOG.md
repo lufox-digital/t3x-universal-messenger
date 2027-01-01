@@ -12,6 +12,25 @@ Releases before the switch keep their original format below.
 
 ## [Unreleased]
 
+## [3.2.0] - 2027-01-01
+
+### Removed
+
+- The unused fields `starttime` and `endtime` of the newsletter channel. No form showed them and nothing read them. The update does not drop the two columns of the table `tx_universalmessenger_domain_model_newsletterchannel` by itself: the database check of TYPO3 only offers it. Values that something else stored there, for example an import, are lost for good when you accept.
+
+### Fixed
+
+- The column ViewHelper renders one full-width column when `totalNumber` is 0. A computed count of zero columns stopped the rendering of the whole newsletter with a division by zero.
+
+- When the address of the newsletter page cannot be built for a delivery, the module says that nothing was sent, and the TYPO3 log contains the exception. The module showed the message about a missing site configuration for every such failure and logged nothing.
+
+- The button "Open in Universal Messenger" in the page module opens the newsletter in the language that is selected there. It always opened the default language on TYPO3 14.3. With several translations selected it still opens the default language.
+
+- The internal requests that render a newsletter page for the preview and for a delivery have a time limit, so a page that hangs no longer blocks a PHP process without end. The new extension setting `newsletter.renderTimeout` holds the limit in seconds, 0 for no limit. Without it the general limit `HTTP/timeout` of TYPO3 counts. Sites without a general limit get 60 seconds. A delivery waits up to twice as long. A page that needs longer is not sent, and the module says so.
+
+- Screen readers no longer announce the layout tables of the newsletter ViewHelpers as data tables: the tables have `role="presentation"`.
+- The frame with the newsletter preview in the backend module has a title for screen readers.
+
 ## [3.1.2] - 2026-12-31
 
 ### Changed

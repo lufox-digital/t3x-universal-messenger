@@ -1,1 +1,0 @@
-- The unused fields `starttime` and `endtime` of the newsletter channel. No form showed them and nothing read them. The update does not drop the two columns of the table `tx_universalmessenger_domain_model_newsletterchannel` by itself: the database check of TYPO3 only offers it. Values that something else stored there, for example an import, are lost for good when you accept.
