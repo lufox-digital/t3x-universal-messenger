@@ -1,1 +1,0 @@
-- The column ViewHelper renders one full-width column when `totalNumber` is 0. A computed count of zero columns stopped the rendering of the whole newsletter with a division by zero.

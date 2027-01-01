@@ -1,1 +1,0 @@
-- When the address of the newsletter page cannot be built for a delivery, the module says that nothing was sent, and the TYPO3 log contains the exception. The module showed the message about a missing site configuration for every such failure and logged nothing.
