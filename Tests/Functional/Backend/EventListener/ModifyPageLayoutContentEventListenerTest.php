@@ -17,6 +17,7 @@ namespace Netresearch\UniversalMessenger\Tests\Functional\Backend\EventListener;
 use Netresearch\UniversalMessenger\Backend\EventListener\ModifyPageLayoutContentEventListener;
 use Netresearch\UniversalMessenger\Configuration;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Controller\Event\ModifyPageLayoutContentEvent;
@@ -107,7 +108,7 @@ final class ModifyPageLayoutContentEventListenerTest extends FunctionalTestCase
     #[Test]
     public function addsALinkToTheModuleForTheSamePageAndLanguageOnANewsletterPage(): void
     {
-        $request = $this->createPageModuleRequest(['id' => (string) self::NEWSLETTER_PAGE_ID], 1);
+        $request = $this->createPageModuleRequest(['id' => (string) self::NEWSLETTER_PAGE_ID], [1]);
 
         $button = $this->findModuleButton($this->dispatch($request), $request);
 
@@ -123,8 +124,42 @@ final class ModifyPageLayoutContentEventListenerTest extends FunctionalTestCase
     }
 
     /**
+     * The page module can show several languages side by side, the newsletter
+     * module only one: a single translation next to the default language is
+     * linked, a choice between several translations is left to the editor.
+     *
+     * @return array<string, array{list<int>, int}>
+     */
+    public static function languageSelections(): array
+    {
+        return [
+            'default language only'              => [[0], 0],
+            'default language and a translation' => [[0, 2], 2],
+            'several translations'               => [[0, 1, 2], 0],
+        ];
+    }
+
+    /**
+     * @param list<int> $selectedLanguageIds
+     */
+    #[Test]
+    #[DataProvider('languageSelections')]
+    public function linksOneOfTheSelectedLanguages(array $selectedLanguageIds, int $expectedLanguageId): void
+    {
+        $request = $this->createPageModuleRequest(
+            ['id' => (string) self::NEWSLETTER_PAGE_ID],
+            $selectedLanguageIds,
+        );
+
+        $button = $this->findModuleButton($this->dispatch($request), $request);
+
+        self::assertInstanceOf(LinkButton::class, $button);
+        self::assertStringContainsString('language=' . $expectedLanguageId, $button->getHref());
+    }
+
+    /**
      * The page ID also arrives as POST data, e.g. after saving in the page
-     * module; without module data the default language is linked.
+     * module; without a page context the default language is linked.
      */
     #[Test]
     public function readsThePageFromThePostedDataAndFallsBackToTheDefaultLanguage(): void
@@ -142,7 +177,7 @@ final class ModifyPageLayoutContentEventListenerTest extends FunctionalTestCase
     #[Test]
     public function addsNoButtonToARegularPage(): void
     {
-        $request = $this->createPageModuleRequest(['id' => (string) self::REGULAR_PAGE_ID], 0);
+        $request = $this->createPageModuleRequest(['id' => (string) self::REGULAR_PAGE_ID], [0]);
 
         self::assertNull($this->findModuleButton($this->dispatch($request), $request));
     }
@@ -161,7 +196,7 @@ final class ModifyPageLayoutContentEventListenerTest extends FunctionalTestCase
             'title'   => 'First newsletter',
         ]);
 
-        $request = $this->createPageModuleRequest(['id' => [(string) self::NEWSLETTER_PAGE_ID]], 0);
+        $request = $this->createPageModuleRequest(['id' => [(string) self::NEWSLETTER_PAGE_ID]], [0]);
 
         self::assertNull($this->findModuleButton($this->dispatch($request), $request));
     }
@@ -169,7 +204,7 @@ final class ModifyPageLayoutContentEventListenerTest extends FunctionalTestCase
     #[Test]
     public function addsNoButtonWithoutASelectedPage(): void
     {
-        $request = $this->createPageModuleRequest([], 0);
+        $request = $this->createPageModuleRequest([], [0]);
 
         self::assertNull($this->findModuleButton($this->dispatch($request), $request));
     }
@@ -187,17 +222,21 @@ final class ModifyPageLayoutContentEventListenerTest extends FunctionalTestCase
             $this->get(ComponentFactory::class),
         );
 
-        $listener(new ModifyPageLayoutContentEvent($request, $moduleTemplate, $this->createPageContext()));
+        $listener(new ModifyPageLayoutContentEvent($request, $moduleTemplate, $this->createPageContext([0])));
 
         return $moduleTemplate;
     }
 
     /**
      * TYPO3 14.3.12 passes the page module's PageContext as the third
-     * constructor argument of the event. The listener does not read it, so a
-     * context without a page record is enough here.
+     * constructor argument of the event. The listener reads the one of the
+     * request attribute, which every 14.3 release sets. It takes only the
+     * selected languages from it, so a context without a page record is
+     * enough here.
+     *
+     * @param list<int> $selectedLanguageIds
      */
-    private function createPageContext(): PageContext
+    private function createPageContext(array $selectedLanguageIds): PageContext
     {
         return new PageContext(
             pageId: 0,
@@ -205,7 +244,7 @@ final class ModifyPageLayoutContentEventListenerTest extends FunctionalTestCase
             site: new NullSite(),
             rootLine: [],
             pageTsConfig: [],
-            selectedLanguageIds: [0],
+            selectedLanguageIds: $selectedLanguageIds,
             languageInformation: new PageLanguageInformation(0, [], [], [], [], false, []),
             pagePermissions: new Permission(),
         );
@@ -213,16 +252,19 @@ final class ModifyPageLayoutContentEventListenerTest extends FunctionalTestCase
 
     /**
      * @param array<string, string|list<string>> $queryParams
+     * @param list<int>|null                     $selectedLanguageIds
      */
-    private function createPageModuleRequest(array $queryParams, ?int $language): ServerRequest
+    private function createPageModuleRequest(array $queryParams, ?array $selectedLanguageIds): ServerRequest
     {
         $request = (new ServerRequest('https://example.org/typo3/module/web/layout'))
             ->withQueryParams($queryParams)
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
             ->withAttribute('route', new Route('/module/web/layout', ['_identifier' => 'web_layout', 'packageName' => 'typo3/cms-backend']));
 
-        if ($language !== null) {
-            $request = $request->withAttribute('moduleData', new ModuleData('web_layout', ['language' => $language]));
+        if ($selectedLanguageIds !== null) {
+            $request = $request
+                ->withAttribute('moduleData', new ModuleData('web_layout', ['languages' => $selectedLanguageIds]))
+                ->withAttribute('pageContext', $this->createPageContext($selectedLanguageIds));
         }
 
         return $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));

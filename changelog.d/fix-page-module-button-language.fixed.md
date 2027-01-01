@@ -1,0 +1,1 @@
+- The button "Open in Universal Messenger" in the page module opens the newsletter in the language that is selected there. It always opened the default language on TYPO3 14.3. With several translations selected it still opens the default language.

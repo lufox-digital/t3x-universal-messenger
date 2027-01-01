@@ -20,6 +20,10 @@ parameters:
         -
             identifier: arrayFilter.strict
 
+    typo3:
+        requestGetAttributeMapping:
+            pageContext: TYPO3\CMS\Backend\Context\PageContext
+
 services:
     -
         class: Netresearch\UniversalMessenger\Tests\Architecture\ArchitectureTest
