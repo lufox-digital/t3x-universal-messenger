@@ -255,11 +255,11 @@ class NewsletterRenderService implements SingletonInterface
     private function getView(ServerRequestInterface $serverRequest): ViewInterface
     {
         $viewFactoryData = new ViewFactoryData(
-            templateRootPaths      : $this->getArraySetting('view/templateRootPaths'),
-            partialRootPaths       : $this->getArraySetting('view/partialRootPaths'),
-            layoutRootPaths        : $this->getArraySetting('view/layoutRootPaths'),
+            templateRootPaths: $this->getArraySetting('view/templateRootPaths'),
+            partialRootPaths: $this->getArraySetting('view/partialRootPaths'),
+            layoutRootPaths: $this->getArraySetting('view/layoutRootPaths'),
             templatePathAndFilename: $this->getStringSetting(self::TEMPLATE_PATH_AND_FILENAME_SETTING),
-            request                : $serverRequest,
+            request: $serverRequest,
         );
 
         return $this->viewFactory->create($viewFactoryData);
