@@ -351,7 +351,7 @@ composer install
 
 composer ci:cgl
 composer ci:test
-composer ci:test:php:phplint
+composer ci:test:php:lint
 composer ci:test:php:phpstan
 composer ci:test:php:rector
 ```
