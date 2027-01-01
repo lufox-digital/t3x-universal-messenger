@@ -52,40 +52,6 @@ return [
                 'searchable' => false,
             ],
         ],
-        'starttime' => [
-            'exclude' => true,
-            'label'   => 'LLL:EXT:core/Resources/Private/Language/locallang_general.xlf:LGL.starttime',
-            'config'  => [
-                'type'      => 'datetime',
-                'default'   => 0,
-                'behaviour' => [
-                    'allowLanguageSynchronization' => true,
-                ],
-                'searchable' => false,
-            ],
-        ],
-        'endtime' => [
-            'exclude' => true,
-            'label'   => 'LLL:EXT:core/Resources/Private/Language/locallang_general.xlf:LGL.endtime',
-            'config'  => [
-                'type'    => 'datetime',
-                'default' => 0,
-                'range'   => [
-                    'upper' => mktime(
-                        0,
-                        0,
-                        0,
-                        1,
-                        1,
-                        2038,
-                    ),
-                ],
-                'behaviour' => [
-                    'allowLanguageSynchronization' => true,
-                ],
-                'searchable' => false,
-            ],
-        ],
         'channel_id' => [
             'exclude'     => true,
             'label'       => 'LLL:EXT:universal_messenger/Resources/Private/Language/locallang.xlf:tx_universalmessenger_domain_model_newsletterchannel.channel_id',
