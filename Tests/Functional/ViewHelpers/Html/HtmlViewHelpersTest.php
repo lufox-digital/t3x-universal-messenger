@@ -70,7 +70,7 @@ final class HtmlViewHelpersTest extends FunctionalTestCase
     {
         $html = $this->render(BodyViewHelper::class);
 
-        self::assertStringContainsString('<table class="body">', $html);
+        self::assertStringContainsString('<table class="body" role="presentation">', $html);
         self::assertStringContainsString(
             '<td class="float-center" align="center" valign="top"> <center> ' . self::CHILD_CONTENT . ' </center>',
             $html,
@@ -83,7 +83,7 @@ final class HtmlViewHelpersTest extends FunctionalTestCase
         $html = $this->render(ContainerViewHelper::class);
 
         self::assertStringContainsString(
-            '<table align="center" class="container float-center"> <tbody> <tr> <td> ' . self::CHILD_CONTENT . ' </td>',
+            '<table align="center" class="container float-center" role="presentation"> <tbody> <tr> <td> ' . self::CHILD_CONTENT . ' </td>',
             $html,
         );
     }
@@ -93,7 +93,7 @@ final class HtmlViewHelpersTest extends FunctionalTestCase
     {
         $html = $this->render(ContainerViewHelper::class, ['class' => 'container header']);
 
-        self::assertStringContainsString('<table align="center" class="container header">', $html);
+        self::assertStringContainsString('<table align="center" class="container header" role="presentation">', $html);
     }
 
     #[Test]
@@ -102,7 +102,7 @@ final class HtmlViewHelpersTest extends FunctionalTestCase
         $html = $this->render(RowViewHelper::class);
 
         self::assertStringContainsString(
-            '<table class="row"> <tbody> <tr> ' . self::CHILD_CONTENT . ' </tr>',
+            '<table class="row" role="presentation"> <tbody> <tr> ' . self::CHILD_CONTENT . ' </tr>',
             $html,
         );
     }
@@ -112,7 +112,7 @@ final class HtmlViewHelpersTest extends FunctionalTestCase
     {
         $html = $this->render(RowViewHelper::class, ['class' => 'row collapse']);
 
-        self::assertStringContainsString('<table class="row collapse">', $html);
+        self::assertStringContainsString('<table class="row collapse" role="presentation">', $html);
     }
 
     #[Test]
@@ -120,7 +120,7 @@ final class HtmlViewHelpersTest extends FunctionalTestCase
     {
         $html = $this->render(SpacerViewHelper::class);
 
-        self::assertStringContainsString('<table class="spacer float-center">', $html);
+        self::assertStringContainsString('<table class="spacer float-center" role="presentation">', $html);
         self::assertStringContainsString(
             '<td height="16px" style="font-size: 16px; line-height: 16px;">',
             $html,
@@ -133,7 +133,7 @@ final class HtmlViewHelpersTest extends FunctionalTestCase
     {
         $html = $this->render(SpacerViewHelper::class, ['class' => 'spacer', 'size' => 40]);
 
-        self::assertStringContainsString('<table class="spacer">', $html);
+        self::assertStringContainsString('<table class="spacer" role="presentation">', $html);
         self::assertStringContainsString(
             '<td height="40px" style="font-size: 40px; line-height: 40px;">',
             $html,
@@ -168,7 +168,7 @@ final class HtmlViewHelpersTest extends FunctionalTestCase
     {
         $html = $this->render(ColumnViewHelper::class, $arguments);
 
-        self::assertStringContainsString('<th class="' . $expectedClass . '">', $html);
+        self::assertStringContainsString('<th class="' . $expectedClass . '"> <table role="presentation">', $html);
         self::assertStringContainsString('<th> ' . self::CHILD_CONTENT . ' </th>', $html);
     }
 
@@ -240,7 +240,7 @@ final class HtmlViewHelpersTest extends FunctionalTestCase
 
         $html = $this->render(ContainerViewHelper::class, [], $configuration);
 
-        self::assertStringContainsString('<table align="center" class="container float-center">', $html);
+        self::assertStringContainsString('<table align="center" class="container float-center" role="presentation">', $html);
     }
 
     /**

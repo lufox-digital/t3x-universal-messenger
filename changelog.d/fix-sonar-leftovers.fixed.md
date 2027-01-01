@@ -1,0 +1,2 @@
+- Screen readers no longer announce the layout tables of the newsletter ViewHelpers as data tables: the tables have `role="presentation"`.
+- The frame with the newsletter preview in the backend module has a title for screen readers.

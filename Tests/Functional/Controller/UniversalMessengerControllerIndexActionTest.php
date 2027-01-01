@@ -159,7 +159,7 @@ final class UniversalMessengerControllerIndexActionTest extends FunctionalTestCa
         self::assertStringContainsString('<h2>Camino CRM Demo Channel</h2>', $html);
         self::assertStringContainsString('<h2>Camino Demo Newsletter</h2>', $html);
         self::assertMatchesRegularExpression(
-            '#<iframe src="https://example\.org/[^"]*tx_universalmessenger_newsletterpreview[^"]*"#',
+            '#<iframe src="https://example\.org/[^"]*tx_universalmessenger_newsletterpreview[^"]*" title="Preview of the newsletter"#',
             $html,
         );
         self::assertSame(
