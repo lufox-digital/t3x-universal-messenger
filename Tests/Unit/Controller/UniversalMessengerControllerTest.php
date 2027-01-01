@@ -34,6 +34,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use ReflectionProperty;
 use RuntimeException;
+use Throwable;
 use TypeError;
 use TYPO3\CMS\Backend\Domain\Repository\Localization\LocalizationRepository;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -461,21 +462,7 @@ final class UniversalMessengerControllerTest extends UnitTestCase
         $subject->newsletterUrlException = $cause;
         $this->injectProperty($subject, 'siteFinder', $this->createSiteFinderStub());
 
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger
-            ->expects($this->once())
-            ->method('error')
-            ->with($cause->getMessage(), self::callback(
-                static fn (array $context): bool => $context['exception'] === $cause && is_int($context['pageId']),
-            ));
-        $subject->setLogger($logger);
-
-        $subject->createAction($this->createNewsletterChannelStub(self::CONFIGURED_CHANNEL_UID));
-
-        self::assertSame(
-            ['LLL:EXT:universal_messenger/Resources/Private/Language/locallang_delivery.xlf:notSent'],
-            $subject->forwardedFlashMessages,
-        );
+        $this->assertCreateActionReportsNotSentAndLogs($subject, $cause);
     }
 
     /**
@@ -510,6 +497,16 @@ final class UniversalMessengerControllerTest extends UnitTestCase
         );
         $this->injectProperty($subject, 'currentSelectedLanguage', 0);
 
+        $this->assertCreateActionReportsNotSentAndLogs($subject, $cause);
+    }
+
+    /**
+     * Submits the send form and checks the message for the editor and the log entry.
+     */
+    private function assertCreateActionReportsNotSentAndLogs(
+        TestableUniversalMessengerController $subject,
+        Throwable $cause,
+    ): void {
         $logger = $this->createMock(LoggerInterface::class);
         $logger
             ->expects($this->once())
