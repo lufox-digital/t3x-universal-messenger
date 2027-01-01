@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Netresearch\UniversalMessenger\Tests\Unit\Controller;
 
+use Exception;
 use Netresearch\UniversalMessenger\Controller\UniversalMessengerController;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -58,6 +59,11 @@ final class TestableUniversalMessengerController extends UniversalMessengerContr
      */
     public ?string $newsletterUrlOverride = null;
 
+    /**
+     * @var Exception|null
+     */
+    public ?Exception $newsletterUrlException = null;
+
     protected function forwardFlashMessage(
         string $key,
         ContextualFeedbackSeverity $contextualFeedbackSeverity = ContextualFeedbackSeverity::ERROR,
@@ -98,10 +104,15 @@ final class TestableUniversalMessengerController extends UniversalMessengerContr
     }
 
     /**
-     * Returns the doubled newsletter URL instead of calling PreviewUriBuilder.
+     * Returns the doubled newsletter URL, or throws the doubled exception, instead of
+     * calling PreviewUriBuilder.
      */
     protected function getNewsletterUrl(int $pageId, bool $preview = true): string
     {
+        if ($this->newsletterUrlException instanceof Exception) {
+            throw $this->newsletterUrlException;
+        }
+
         return $this->newsletterUrlOverride ?? '';
     }
 

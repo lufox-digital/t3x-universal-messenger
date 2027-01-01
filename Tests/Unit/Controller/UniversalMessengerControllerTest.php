@@ -34,6 +34,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use ReflectionProperty;
 use RuntimeException;
+use Throwable;
 use TypeError;
 use TYPO3\CMS\Backend\Domain\Repository\Localization\LocalizationRepository;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -41,6 +42,7 @@ use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Domain\RawRecord;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Routing\UnableToLinkToPageException;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
@@ -383,6 +385,12 @@ final class UniversalMessengerControllerTest extends UnitTestCase
     {
         $subject = $this->createSubjectRejectedForNoSiteConfiguration($invalidUrl);
 
+        $this->injectProperty(
+            $subject,
+            'siteFinder',
+            $this->createSiteFinderStub(),
+        );
+
         $subject->createAction($this->createNewsletterChannelStub(self::CONFIGURED_CHANNEL_UID));
 
         self::assertSame(
@@ -419,20 +427,19 @@ final class UniversalMessengerControllerTest extends UnitTestCase
     }
 
     /**
-     * The catch block above is written as `catch (Exception)`, not
-     * `catch (SiteNotFoundException)`: proves it stays generic by throwing a
-     * different, unrelated exception type, not just the one
-     * SiteNotFoundException the sibling test above already covers.
+     * TYPO3 cannot build a preview URL for a page without a site and throws an
+     * exception that does not name the missing site by its type.
      */
     #[Test]
-    public function createActionRejectsWithNoSiteConfigurationForAnyFailureOfTheSiteFinder(): void
+    public function createActionLooksForTheSiteBeforeItBuildsTheNewsletterUrl(): void
     {
-        $subject = $this->createSubjectRejectedForNoSiteConfiguration();
+        $subject                         = $this->createSubjectRejectedForNoSiteConfiguration();
+        $subject->newsletterUrlException = new UnableToLinkToPageException('No link could be built.');
 
         $siteFinder = self::createStub(SiteFinder::class);
         $siteFinder
             ->method('getSiteByPageId')
-            ->willThrowException(new RuntimeException('The site configuration cannot be read.'));
+            ->willThrowException(new SiteNotFoundException('No site found for the given page.'));
         $this->injectProperty($subject, 'siteFinder', $siteFinder);
 
         $subject->createAction($this->createNewsletterChannelStub(self::CONFIGURED_CHANNEL_UID));
@@ -441,6 +448,21 @@ final class UniversalMessengerControllerTest extends UnitTestCase
             ['error.noSiteConfiguration'],
             $subject->forwardedFlashMessages,
         );
+    }
+
+    /**
+     * A failure before the rendering that is no missing site does not point to
+     * the site configuration either: nothing was sent, and the log has the cause.
+     */
+    #[Test]
+    public function createActionReportsAndLogsAUrlThatCannotBeBuilt(): void
+    {
+        $cause                           = new UnableToLinkToPageException('No link could be built.');
+        $subject                         = $this->createSubjectRejectedForNoSiteConfiguration();
+        $subject->newsletterUrlException = $cause;
+        $this->injectProperty($subject, 'siteFinder', $this->createSiteFinderStub());
+
+        $this->assertCreateActionReportsNotSentAndLogs($subject, $cause);
     }
 
     /**
@@ -475,6 +497,16 @@ final class UniversalMessengerControllerTest extends UnitTestCase
         );
         $this->injectProperty($subject, 'currentSelectedLanguage', 0);
 
+        $this->assertCreateActionReportsNotSentAndLogs($subject, $cause);
+    }
+
+    /**
+     * Submits the send form and checks the message for the editor and the log entry.
+     */
+    private function assertCreateActionReportsNotSentAndLogs(
+        TestableUniversalMessengerController $subject,
+        Throwable $cause,
+    ): void {
         $logger = $this->createMock(LoggerInterface::class);
         $logger
             ->expects($this->once())
